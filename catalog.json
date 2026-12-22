@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "apps": [
+    {
+      "id": "null-ios",
+      "name": "NULL",
+      "description": "Private surface-web browser for iPhone.",
+      "platform": "iOS",
+      "repo": "v0id-sys/null-browser",
+      "branch": "main",
+      "artifact": "NULL-iOS-unsigned",
+      "package": "NULL-unsigned.ipa",
+      "bundle": "personal.nullbrowser.app"
+    },
+    {
+      "id": "null-windows",
+      "name": "NULL",
+      "description": "Windows x64 desktop browser.",
+      "platform": "Windows",
+      "repo": "v0id-sys/null-browser",
+      "branch": "main",
+      "artifact": "NULL-Windows-x64",
+      "package": "NULL.exe"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.ipa
+*.exe
+*.zip
+*.p12
+*.mobileprovision
+*.pem
+.venv/
+dist/
+vault-data/

@@ -1,0 +1,47 @@
+name: Test and package private Vault
+on:
+  push:
+    branches: [main]
+    paths:
+      - vault.py
+      - test_vault.py
+      - .github/workflows/release.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run privacy and package tests
+        run: python3 -m unittest -v test_vault.py
+      - name: Create private install bundle
+        run: |
+          mkdir -p dist
+          cp vault.py dist/
+          (cd dist && sha256sum vault.py > SHA256SUMS.txt)
+          zip -j dist/V0ID-Vault.zip vault.py README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V0ID-Vault
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: V0ID-Vault
+          path: dist
+      - name: Publish versioned package to private repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: vault-v0.1.0-${{ github.run_number }}
+        run: |
+          gh release create "$TAG" dist/vault.py dist/V0ID-Vault.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "V0ID Vault 0.1.0 (build ${GITHUB_RUN_NUMBER})" --notes "Private local app library. Download vault.py to a-Shell Documents and run it. Real-device validation pending."
