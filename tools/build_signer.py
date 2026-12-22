@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Assemble a pinned, self-contained private release, keeping upstream MIT notices."""
-import argparse, compileall, json, os, pathlib, plistlib, re, shutil, struct, uuid, zlib, zipfile
+import argparse, compileall, hashlib, json, os, pathlib, plistlib, re, shutil, struct, uuid, zlib, zipfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 PIN="2d7c10062bd03201439ece5b0ff2d84882d84435"
 
@@ -70,7 +70,9 @@ def build(upstream, out):
     p=engine/"page"/"setup.js"
     replace(p, 'Join <b>Wi-Fi</b> and connect a <b>loopback VPN</b>. BariStore continues by itself.', 'For new pairing, join Wi-Fi. On mobile data, use an existing trusted pairing below.')
     replace(p, '<button class="textbtn" onclick="openSwitchIn()">${t("Switching from another version?")}</button>', '<button class="btn" onclick="push({kind:\'voidcellular\'})">Continue with cellular</button>')
-    p.write_text(p.read_text()+"\n"+(ROOT/"signer/cellular_pairing.js").read_text())
+    page=p.read_text()
+    page=page.replace('>Continue with cellular</button>', '>Continue with cellular</button><button class="textbtn" onclick="push({kind:&quot;voidapps&quot;})">Browse your apps</button>')
+    p.write_text(page+"\n"+(ROOT/"signer/cellular_pairing.js").read_text())
     replace(p,'id="entpass" type="text"','id="entpass" type="password"')
     replace(p,'<div class="btns"><button class="btn" onclick="useEnterprise()">','<div class="card" style="padding:12px"><label><input type="checkbox" id="voidCertAuth"> I own this certificate or have explicit permission to use it on this device.</label></div><div class="btns"><button class="btn" onclick="useEnterprise()">')
     replace(p,'profile: p.profile });','profile: p.profile, authorized: document.getElementById("voidCertAuth")?.checked === true });')
@@ -96,6 +98,19 @@ def build(upstream, out):
     shutil.copyfile(ROOT/"signer/private_library.py",engine/"private_library.py")
     for name in ("cellular_pairing.py","auto_update.py"):
         shutil.copyfile(ROOT/"signer"/name,engine/name)
+    # Pin actual owner-provided browser build within the code update.
+    featured=engine/"featured";featured.mkdir()
+    meta=json.loads((ROOT/"bundled/NULL.json").read_text())
+    ipa=ROOT/"bundled/NULL-unsigned.ipa"
+    raw=ipa.read_bytes()
+    if len(raw)!=meta["bytes"] or hashlib.sha256(raw).hexdigest()!=meta["sha256"]:
+        raise RuntimeError("Bundled NULL IPA failed checksum validation")
+    with zipfile.ZipFile(ipa) as z:
+        if z.testzip():raise RuntimeError("Bundled IPA is corrupt")
+        info=plistlib.loads(z.read("Payload/NULL.app/Info.plist"))
+        if info.get("CFBundleIdentifier")!=meta["bundle"]:raise RuntimeError("Bundle identity mismatch")
+    shutil.copyfile(ipa,featured/"NULL-unsigned.ipa")
+    shutil.copyfile(ROOT/"bundled/NULL.json",featured/"NULL.json")
     (pack/"app"/"build-number").write_text(os.environ.get("GITHUB_RUN_NUMBER","0")+"\n")
     shutil.copyfile(ROOT/"signer/loopback.yaml",engine/"void-loopback.yaml")
     for name in ("install.py","voidonline"):
@@ -115,6 +130,11 @@ def build(upstream, out):
             if p.is_file():z.write(p,p.relative_to(out))
     with zipfile.ZipFile(out/"V0ID.ONLINE.zip") as z:
         if z.testzip():raise RuntimeError("ZIP integrity check failed")
+    with zipfile.ZipFile(out/"v0id-update.zip","w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+        for p in sorted(pack.rglob("*")):
+            if p.is_file():z.write(p, pathlib.Path("v0id update")/p.relative_to(pack))
+    with zipfile.ZipFile(out/"v0id-update.zip") as z:
+        if z.testzip():raise RuntimeError("Manual update ZIP integrity check failed")
     return pack
 
 if __name__=="__main__":

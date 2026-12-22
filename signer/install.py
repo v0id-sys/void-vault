@@ -50,6 +50,7 @@ def main():
     for name in ("V0ID-Loopback.yaml","V0ID-Icon.png","V0ID-Home.mobileconfig"):
         source=SOURCE/name
         if source.resolve()!=(exports/name).resolve(): (exports/name).write_bytes(source.read_bytes())
-    print("V0ID.ONLINE installed. Type: voidonline")
+    build=(current/"build-number").read_text().strip()
+    print("V0ID.ONLINE build "+build+" installed. Type: voidonline")
 
 if __name__=="__main__": main()

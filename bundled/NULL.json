@@ -1,0 +1,15 @@
+{
+  "id": "null-ios",
+  "name": "NULL",
+  "description": "Your private surface-web browser for iPhone.",
+  "bundle": "personal.nullbrowser.app",
+  "version": "0.1.0",
+  "build": "1",
+  "minimumOS": "16.0",
+  "file": "NULL-unsigned.ipa",
+  "bytes": 280736,
+  "sha256": "4d72b412f98e9850f88a4d3010c9be1eda75b9415db6d7d3e66bb88eeb6ef164",
+  "sourceRepo": "v0id-sys/null-browser",
+  "sourceCommit": "980854e2a9c70d4f7cbaaed1a5f74f70000b9918",
+  "sourceArtifact": 17527823323
+}

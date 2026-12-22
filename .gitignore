@@ -12,3 +12,6 @@ vault-data/
 .upstream-smoke/
 dist/
 __pycache__/
+
+.incoming/
+!bundled/NULL-unsigned.ipa

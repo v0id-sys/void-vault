@@ -1,5 +1,6 @@
 """Owner-only GitHub catalogue adapter for the bundled local signing engine."""
 import os
+import json
 import time
 import threading
 from pathlib import Path
@@ -21,8 +22,26 @@ def library():
         if token: _library.set_token(token)
     return _library
 
+FEATURED_DIR = Path(__file__).resolve().parent / "featured"
+
+def featured_record():
+    rec = json.loads((FEATURED_DIR/"NULL.json").read_text())
+    if rec.get("file") != "NULL-unsigned.ipa" or rec.get("bundle") != "personal.nullbrowser.app":
+        raise github.VaultError("Bundled browser metadata is invalid.")
+    source = FEATURED_DIR/rec["file"]
+    if source.is_symlink() or not source.is_file():
+        raise github.VaultError("Bundled browser package is missing.")
+    return rec, source
+
 def status(v):
-    return {**v.all(), "autoUpdates": bool(auto_update.read_token(state.home()))}
+    data = v.all()
+    try:
+        rec, _ = featured_record()
+        featured = {k:rec[k] for k in ("id","name","description","version","build","minimumOS","bytes")}
+        featured["available"] = True
+    except Exception:
+        featured = {"id":"null-ios","name":"NULL","available":False}
+    return {**data, "featured": featured, "autoUpdates": bool(auto_update.read_token(state.home()))}
 
 def request(handler, req):
     """No token logging or external handoffs; optional local token saving only."""
@@ -54,6 +73,12 @@ def request(handler, req):
             v.catalog_error = ""
         elif action == "sync":
             v.sync()
+        elif action == "featured_install":
+            if req.get("id") != "null-ios":
+                raise github.VaultError("Unknown featured app.")
+            rec, source = featured_record()
+            github.inspect_ipa(source, rec["bundle"])
+            return stage_source(handler, v, rec, source)
         elif action == "download":
             aid = req.get("id")
             if not isinstance(aid, str) or not github.ID_RE.fullmatch(aid):
@@ -87,6 +112,9 @@ def stage(handler, v, rec):
     if not isinstance(name, str) or Path(name).name != name or not name.endswith(".ipa"):
         raise github.VaultError("Invalid local package name.")
     source = v.files / name
+    return stage_source(handler, v, rec, source)
+
+def stage_source(handler, v, rec, source):
     if source.is_symlink() or not source.is_file():
         raise github.VaultError("Package is missing. Download it again.")
     ipas = Path(state.path("ipas"))

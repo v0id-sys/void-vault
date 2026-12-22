@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'signer/**'
+      - 'bundled/**'
       - 'tools/build_signer.py'
       - 'catalog.json'
       - '.github/workflows/signer.yml'
@@ -35,12 +36,13 @@ jobs:
           node --check dist/V0ID.ONLINE/app/baristore/page/store.js
           node --check dist/V0ID.ONLINE/app/baristore/page/setup.js
           python -m unittest discover -s signer -p 'test_*.py' -v
-          (cd dist && sha256sum V0ID.ONLINE.zip > SHA256SUMS.txt)
+          (cd dist && sha256sum V0ID.ONLINE.zip v0id-update.zip > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: V0ID-ONLINE
           path: |
             dist/V0ID.ONLINE.zip
+            dist/v0id-update.zip
             dist/SHA256SUMS.txt
             dist/V0ID.ONLINE/V0ID-Loopback.yaml
           retention-days: 30
@@ -61,4 +63,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: void-online-preview-${{ github.run_number }}
         run: |
-          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "Independent local signer package for a-Shell mini; pinned MIT engine, private GitHub library, pairing and JIT. Real iPhone validation pending. Download ZIP and read INSTALL.md."
+          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "Independent local signer package for a-Shell mini; pinned MIT engine, private GitHub library, pairing and JIT. Real iPhone validation pending. Download v0id-update.zip for manual installation (extracts to v0id update); the legacy archive name is retained for automatic updates. Includes the pinned NULL iOS build. Read INSTALL.md."
