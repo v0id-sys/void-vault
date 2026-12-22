@@ -1,15 +1,15 @@
 {
   "id": "null-ios",
   "name": "NULL",
-  "description": "Private relay-only surface-web browser for iPhone.",
+  "description": "Private iPhone browser with HTTPS proxy and optional Cloudflare WARP checks.",
   "bundle": "personal.nullbrowser.app",
-  "version": "0.2.1",
-  "build": "3",
+  "version": "0.2.2",
+  "build": "4",
   "minimumOS": "17.0",
   "file": "NULL-unsigned.ipa",
-  "bytes": 379020,
-  "sha256": "0626a5c39bcf7de2a4402be1a8323c11ae1732538d31bad71c255f4b28688543",
+  "bytes": 391799,
+  "sha256": "62374ce2bc7025d00dd5348ab26a97ca971e7b3f6623166348c7c764be9c31af",
   "sourceRepo": "v0id-sys/null-browser",
-  "sourceCommit": "c9dc0f4978b7761e2b422c9cd14b45287aee89bb",
-  "sourceArtifact": 17544342494
+  "sourceCommit": "01e6ba013552afb9feeb4c88402f0d2e13e0e6ee",
+  "sourceArtifact": 17552520843
 }

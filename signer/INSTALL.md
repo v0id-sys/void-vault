@@ -57,7 +57,7 @@ The home dashboard displays a bundled NULL build, discovered iPhone packages and
 
 Anonymous mode scans public releases and default-branch repository files, not Actions artifacts, which require authentication. The scanner bounds API pagination and branch count, marks partial scans, and caches the last catalogue. It uses no GitHub credential in the dashboard or URLs. New private repositories must be included in the token's repository access. Disconnect in Settings clears the saved token and cached discoveries. Downloaded files remain on your phone. GitHub release digests and immutable Git blob hashes are verified where available, and IPA bundle/architecture validation and explicit signing review happen before installation. Git LFS pointer files should be published as release assets instead.
 
-NULL (bundled v0.2.1) is always available offline. New releases from null-browser automatically appear after sync; the latest build can be selected instead of the bundled one. NULL 0.2.1 requires a trusted HTTPS CONNECT proxy. Version 0.2.2 adds an optional iOS Cloudflare WARP check. See [connection choices](../relay/README.md).
+NULL (bundled v0.2.2) is always available offline. New releases from null-browser automatically appear after sync; the latest build can be selected instead of the bundled one. Use an authenticated HTTPS proxy or choose Cloudflare WARP on iPhone. The WARP check cannot guarantee protection if the VPN disconnects. See [connection choices](../relay/README.md).
 
 ## JIT and limits
 JIT is for compatible, development-signed apps with appropriate debugging entitlements on your paired device. From My Apps, choose an app and its JIT action. On iOS 27 the debugging session may need a-Shell running in the background for the app's lifetime.

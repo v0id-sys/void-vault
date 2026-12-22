@@ -72,6 +72,9 @@ def build(upstream, out):
         suffix='cert.machine_id' if filename=="install.py" else "password"
         replace(path, 'p12.pkcs12(cert.der, cert.key, '+suffix+', "BariStore")', 'p12.pkcs12(cert.der, cert.key, '+suffix+', "v0id")', count)
     replace(engine/"app.py","BariStore-Certificate.","v0id-Certificate.",2)
+    # Keep the import option available to people with a pre-rename certificate.
+    replace(engine/"install.py", 'c.name == portal_mod.MACHINE_NAME', 'c.name in (portal_mod.MACHINE_NAME, "BariStore")')
+    replace(engine/"install.py", "BariStore's is another device's:", "A certificate may belong to your other device:")
     # Keep upstream package name internal (imports), but do not use its installed command, values or state.
     p=engine/"web.py"
     replace(p,'        if route == "/":','        if route == "/loopback.yaml":\n            return self._send(200, pkgutil.get_data(__package__, "void-loopback.yaml"), "text/yaml")\n        if route == "/":')
@@ -125,6 +128,8 @@ def build(upstream, out):
         if z.testzip():raise RuntimeError("Bundled IPA is corrupt")
         info=plistlib.loads(z.read("Payload/NULL.app/Info.plist"))
         if info.get("CFBundleIdentifier")!=meta["bundle"]:raise RuntimeError("Bundle identity mismatch")
+        if (info.get("CFBundleShortVersionString"),info.get("CFBundleVersion")) != (meta["version"], meta["build"]):
+            raise RuntimeError("Bundled IPA version mismatch")
     shutil.copyfile(ipa,featured/"NULL-unsigned.ipa")
     shutil.copyfile(ROOT/"bundled/NULL.json",featured/"NULL.json")
     (pack/"app"/"build-number").write_text(os.environ.get("GITHUB_RUN_NUMBER","0")+"\n")

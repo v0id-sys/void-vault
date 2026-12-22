@@ -12,7 +12,7 @@ iPhone app library, IPA signing, trusted device pairing, refresh and JIT preview
 - Automatic application update checking at every fresh launch; keeps local pairing and signing settings.
 - Guided per-device pairing with support for importing your own existing trusted record over cellular. Fresh pairing still requires Wi-Fi with this engine. No shared pairing record, certificate or password is included.
 - Signing requires your own valid Apple developer identity or explicitly authorized certificate and matching profile. JIT is for compatible development-signed apps only.
-- Built-in NULL iOS IPA (v0.2.1); newer browser releases appear automatically after sync. See [relay setup](relay/README.md) for a personal HTTPS proxy or Cloudflare WARP on supported iOS builds.
+- Built-in NULL iOS IPA (v0.2.2); newer browser releases appear automatically after sync. See [relay setup](relay/README.md) for a personal HTTPS proxy or Cloudflare WARP on supported iOS builds.
 - Optional Home Screen icon; local app interface runs through a-Shell mini, not a standalone native signer IPA.
 
 The preview is not yet verified on a physical iPhone. It does not bypass iOS code signing, trusted pairing, registration or revocation. No default remote app sources, upstream updates or remote modules.
