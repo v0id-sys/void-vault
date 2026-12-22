@@ -67,8 +67,8 @@ function voidFeatured(){
   const newest=builds[0], locked=voidBusy?"disabled":"";
   return `<section class="void-feature">
     <div class="void-feature-meta"><span>NULL BROWSER</span><span class="void-live"><i></i> ${newest?"Build available":"Bundled"}</span></div>
-    <div class="void-feature-main"><div class="void-null-icon">N<span>.</span></div><div><h2>NULL</h2><p>Private browser · iPhone</p><p class="void-version">${f.version?"Version "+esc(f.version):"Loading package…"}</p></div></div>
-    <p class="void-feature-copy">Install and sign your browser. Use Cloudflare WARP on iPhone or your own HTTPS relay.</p>
+    <div class="void-feature-main"><div class="void-null-icon">N<span>.</span></div><div><h2>NULL</h2><p>Private browser</p><p class="void-version">${f.version?"Bundled "+esc(f.version):"Loading package…"}</p></div></div>
+    <p class="void-feature-copy">${newest?"Latest release · "+esc(newest.latest.commit||"NULL")+". ":""}Linux browser identification requires NULL 0.3.2 or later.</p>
     <div class="void-actions">
       ${newest?`<button class="void-primary" ${locked} data-id="${esc(newest.id)}" onclick="voidDownload(this,'download')">Get latest build</button>`:""}
       <button class="${newest?"void-secondary":"void-primary"}" ${locked||!f.available?"disabled":""} onclick="voidInstallNull()">${newest?"Use bundled IPA":"Install NULL"}</button>
@@ -89,7 +89,7 @@ function voidDashboard(nested=false){
   return `<section class="void-dash ${nested?"void-nested":"void-root"}">
     <header class="void-head"><img src="icon.png" alt=""><div><h1>v0id<span>.online</span></h1><p>App library</p></div><button class="void-settings" aria-label="Settings" onclick="push({kind:'voidupdates'})">⚙</button></header>
     <div class="void-overview"><div><span class="void-kicker">DEVICE</span><strong class="void-live"><i class="${paired?"":"offline"}"></i>${paired?"Paired":"Setup required"}</strong></div><div><span class="void-kicker">LIBRARY</span><strong>${connected?ready.length+" builds":"Local"}</strong></div><div><span class="void-kicker">VERSION</span><strong>${esc(voidLibrary.build||"—")}</strong></div></div>
-    ${!paired?`<button class="void-setup-cta" onclick="push({kind:'voidonboarding'})"><span><b>Finish device setup</b><small>Pair this iPhone and choose a signing identity.</small></span><span aria-hidden="true">›</span></button>`:""}
+    ${!paired?`<button class="void-setup-cta" onclick="push({kind:'voidonboarding'})"><span><b>Finish device setup</b><small>Pair this device and choose a signing identity.</small></span><span aria-hidden="true">›</span></button>`:""}
     <div class="void-toolbar"><button class="void-primary" onclick="push({kind:'addipa'})">+ Import IPA</button><button class="void-secondary" onclick="actShown('refresh_all')">Refresh apps</button></div>
     ${voidFeatured()}
     <section class="void-section"><div class="void-section-heading"><div><h2>Your library</h2><p>${connected?(voidLibrary.publicMode?"Public GitHub":"GitHub")+" · "+voidTime(voidLibrary.syncedAt):"Loading library…"}</p></div><button class="void-get" ${locked} onclick="${connected?"voidCall('sync')":"push({kind:'voidupdates'})"}">${voidBusy?"Syncing…":connected?"Sync":"Connect"}</button></div>
@@ -105,8 +105,8 @@ function voidDashboard(nested=false){
 }
 VIEWS.home_featured=()=>voidDashboard();
 VIEWS.voidapps=()=>pageHtml("Library",voidDashboard(true));
-VIEWS.voidonboarding=()=>pageHtml("Set up your iPhone",`
-  <div class="void-panel"><h2>Your device, your trust</h2><p>Each iPhone needs its own verified pairing record. No shared pairing keys are included.</p></div>
+VIEWS.voidonboarding=()=>pageHtml("Set up your device",`
+  <div class="void-panel"><h2>Your device, your trust</h2><p>Each device needs its own verified pairing record. No shared pairing keys are included.</p></div>
   <div class="void-panel"><h2>1. Device pairing</h2><p>For mobile data, reuse your own verified pairing or import your own pairing file. A new trust record requires the Wi-Fi pairing flow with this engine.</p><button class="void-primary" onclick="push({kind:'voidcellular'})">Use cellular setup</button><button onclick="addClashMiProfile()">Add loopback profile</button>
   <button onclick="startPairing()">Start new Wi-Fi pairing</button></div>
   <div class="void-panel"><h2>2. Signing identity</h2><p>Use an authorized certificate and matching provisioning profile, or your own Apple developer account in the device setup.</p><button onclick="push({kind:'enterprise'})">Import certificate</button></div>
