@@ -101,6 +101,11 @@ def build(upstream, out):
     # Black initial frame before styles load.
     p=engine/"page"/"index.html"
     p.write_text(p.read_text().replace("#F2F2F7","#08090b").replace("#0C0C10","#08090b"))
+    replace(engine/"web.py", '        if name == "ipa_fetch":', """        if name == "ipa_fetch" and r.get("source") == "null_latest":
+            from . import null_release
+            return started("Downloading NULL", null_release.fetch,
+                           retry={"action": "ipa_fetch", "source": "null_latest"}, renew=False)
+        if name == "ipa_fetch":""")
     from privacy import apply as apply_privacy
     apply_privacy(engine, replace)
     # Brand visible copy; preserve legal notices, protocol constants and internal module names in Python.
@@ -117,7 +122,7 @@ def build(upstream, out):
     source=re.sub(r"DEFAULT_CATALOG = \{.*?\n\}", "DEFAULT_CATALOG = "+repr(json.loads((ROOT/"catalog.json").read_text())),source,flags=re.S)
     (engine/"github_catalog.py").write_text(source)
     shutil.copyfile(ROOT/"signer/private_library.py",engine/"private_library.py")
-    for name in ("cellular_pairing.py","auto_update.py","discovery.py","shortcut.py","device_delete.py"):
+    for name in ("cellular_pairing.py","auto_update.py","discovery.py","shortcut.py","device_delete.py","null_release.py"):
         shutil.copyfile(ROOT/"signer"/name,engine/name)
     # Pin actual owner-provided browser build within the code update.
     featured=engine/"featured";featured.mkdir()

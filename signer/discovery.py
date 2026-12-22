@@ -278,12 +278,16 @@ class Library(g.Vault):
         if (not self.token and not app.get("public")) or app.get("stale"):
             raise g.VaultError("Refresh GitHub access before downloading this build.")
         version = app["latest"]
-        with tempfile.TemporaryDirectory(dir=self.root) as td:
+        from .auto_update import remove_tree
+        td = Path(tempfile.mkdtemp(dir=self.root))
+        try:
             outer, package = Path(td)/"outer.zip", Path(td)/"package.ipa"
             digest, info = download(g.GitHub(self.token), app, outer, package, member)
             filename = f"{aid}-{digest[:12]}.ipa"
             target = self.files / filename
             os.replace(package, target)
+        finally:
+            remove_tree(td)
         rec = {**info, "artifactId": version["id"], "sha256": digest,
                "file": filename, "bytes": target.stat().st_size}
         self.records[aid] = rec

@@ -60,18 +60,21 @@ function voidTime(value){
   if(!value)return "Not synced yet";
   return new Date(value*1000).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
 }
+async function voidLatestNull(){
+  if(S?.task && !S.task.done) return;
+  const result=await act("ipa_fetch",{source:"null_latest"});
+  if(!result.ok) toast(result.message,true);
+}
 function voidFeatured(){
   const f=voidLibrary.featured||{name:"NULL",version:"",available:false};
-  const builds=(voidLibrary.apps||[]).filter(a=>a.repo==="v0id-sys/null-browser"&&a.latest&&a.platform==="iOS"&&!a.stale&&!a.error);
-  builds.sort((a,b)=>String(b.latest.created||"").localeCompare(String(a.latest.created||"")));
-  const newest=builds[0], locked=voidBusy?"disabled":"";
+  const locked=S?.task&&!S.task.done?"disabled":"";
   return `<section class="void-feature">
-    <div class="void-feature-meta"><span>NULL BROWSER</span><span class="void-live"><i></i> ${newest?"Build available":"Bundled"}</span></div>
-    <div class="void-feature-main"><div class="void-null-icon">N<span>.</span></div><div><h2>NULL</h2><p>Private browser</p><p class="void-version">${f.version?"Bundled "+esc(f.version):"Loading package…"}</p></div></div>
-    <p class="void-feature-copy">${newest?"Latest release · "+esc(newest.latest.commit||"NULL")+". ":""}Linux browser identification requires NULL 0.3.2 or later.</p>
+    <div class="void-feature-meta"><span>NULL BROWSER</span><span class="void-live"><i></i> GitHub</span></div>
+    <div class="void-feature-main"><div class="void-null-icon">N<span>.</span></div><div><h2>NULL</h2><p>Private browser</p></div></div>
+    <p class="void-feature-copy">Check GitHub for the newest iOS release and verify the IPA before signing.</p>
     <div class="void-actions">
-      ${newest?`<button class="void-primary" ${locked} data-id="${esc(newest.id)}" onclick="voidDownload(this,'download')">Get latest build</button>`:""}
-      <button class="${newest?"void-secondary":"void-primary"}" ${locked||!f.available?"disabled":""} onclick="voidInstallNull()">${newest?"Use bundled IPA":"Install NULL"}</button>
+      <button class="void-primary" ${locked} onclick="voidLatestNull()">Get latest build</button>
+      <button class="void-secondary" ${locked||voidBusy||!f.available?"disabled":""} onclick="voidInstallNull()">Use bundled IPA${f.version?" · "+esc(f.version):""}</button>
     </div></section>`;
 }
 function voidRow(a){
