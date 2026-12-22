@@ -77,6 +77,9 @@ def build(upstream, out):
     # New dashboard replaces the upstream featured view; remaining device setup uses a custom palette.
     p=engine/"page"/"store.js";p.write_text(p.read_text()+"\n"+(ROOT/"signer/private_library.js").read_text())
     p=engine/"page"/"base.css";p.write_text(p.read_text()+"\n"+(ROOT/"signer/private_library.css").read_text())
+    # Black initial frame before styles load.
+    p=engine/"page"/"index.html"
+    p.write_text(p.read_text().replace("#F2F2F7","#08090b").replace("#0C0C10","#08090b"))
     # Brand visible copy; preserve legal notices, protocol constants and internal module names in Python.
     if (engine/"page"/"nav.js").is_file():
         replace(engine/"page"/"nav.js", 'featured: t("Featured")', 'featured: "Library"')

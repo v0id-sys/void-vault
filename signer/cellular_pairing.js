@@ -4,7 +4,8 @@ VIEWS.voidcellular = () => pageHtml("Cellular setup", `
   <div class="void-panel"><h2>Existing device trust</h2><p>Import only a record you created for this phone. It stays on this device and is verified against the iPhone before setup continues.</p>
   <button class="void-primary" onclick="voidPairExisting()">Use my previous local pairing</button>
   <button onclick="voidPairFile()">Choose my pairing file</button></div>
-  <div class="void-panel"><h2>Loopback profile</h2><button class="void-primary" onclick="addClashMiProfile()">Add to Clash Mi</button><p>For the verification step you will be asked to toggle Airplane Mode. Turn it back off afterward for GitHub and Apple.</p></div>`);
+  <div class="void-panel"><h2>Loopback profile</h2><button class="void-primary" onclick="addClashMiProfile()">Add to Clash Mi</button><p>For the verification step you will be asked to toggle Airplane Mode. Turn it back off afterward for GitHub and Apple.</p></div>
+  <div class="void-panel"><h2>Private updates</h2><button onclick="push({kind:'voidupdates'})">Configure automatic updates</button></div>`);
 function voidPairExisting(){
   ask({title:"Use your own existing pairing?",message:"Only your existing same-iPhone pairing record from this a-Shell installation will be copied. No Apple ID sessions, passwords or other files are imported.",ok:"Verify pairing",run:()=>actShown("void_pair_import",{source:"existing",authorized:true})});
 }

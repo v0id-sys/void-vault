@@ -48,12 +48,13 @@ def verify(app, record, hint=None):
         raise TaskError("A pairing already exists. Reset it explicitly before importing another.")
     app.step("Checking loopback VPN")
     app.wait_vpn()
+    forced = False
     if netinfo.wifi_joined() is False:
         app.on_mobile_data = True
         if netinfo.cellular_up() is not False:
-            app.wait_for("airplane_on", WAIT_ON, lambda: netinfo.cellular_up() is False or bool(netinfo.wifi_joined()))
+            forced = app.wait_for("airplane_on", WAIT_ON, lambda: netinfo.cellular_up() is False or bool(netinfo.wifi_joined()))
         app.vpn_back()
-    app.check_route(airplane=True)
+    app.check_route(airplane=True, force=forced)
     app.check_cancel()
     app.step("Verifying your existing device trust")
     s = None

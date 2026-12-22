@@ -39,3 +39,8 @@ VIEWS.home_featured=()=>{
     </section>`;
 };
 setTimeout(()=>voidCall("state"),1200);
+
+VIEWS.voidupdates=()=>pageHtml("Private updates", `
+  <div class="void-panel"><h2>Update on launch</h2><p>Enable automatic checks against your private GitHub repository. A dedicated read-only token stays on this iPhone. It is not uploaded to GitHub files or sent to this chat.</p>
+  ${voidLibrary.connected?`<p>${voidLibrary.autoUpdates?"Automatic updates enabled.":"GitHub connected for this session."}</p><button class="void-primary" onclick="voidCall('remember')">Enable automatic updates</button><button onclick="voidCall('disconnect')">Forget token</button>`:`<input id="voidToken" type="password" placeholder="Fine-grained GitHub token" autocomplete="off" autocapitalize="off" spellcheck="false"><label><input type="checkbox" id="voidRemember" checked> Save read-only token locally for automatic updates.</label><button class="void-primary" onclick="voidConnect()">Connect GitHub</button>`}
+  ${voidNote?`<p role="status">${esc(voidNote)}</p>`:""}</div><div class="void-panel"><h2>How it works</h2><p>Quit this app and run voidonline. Only a newer complete private release with a matching SHA-256 is installed. Your pairing and signing settings are preserved.</p></div>`);
