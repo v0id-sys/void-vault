@@ -46,11 +46,13 @@ def main():
     pending=bin_dir/"voidonline.new"
     pending.write_bytes((SOURCE/"voidonline").read_bytes())
     pending.chmod(0o755);pending.replace(command)
+    import runpy
+    short=runpy.run_path(str(current/"baristore"/"shortcut.py"))["ensure_shortcut"](HOME)
     exports=DOCS/"V0ID.ONLINE";exports.mkdir(exist_ok=True)
     for name in ("V0ID-Loopback.yaml","V0ID-Icon.png","V0ID-Home.mobileconfig"):
         source=SOURCE/name
         if source.resolve()!=(exports/name).resolve(): (exports/name).write_bytes(source.read_bytes())
     build=(current/"build-number").read_text().strip()
-    print("V0ID.ONLINE build "+build+" installed. Type: voidonline")
+    print("V0ID.ONLINE build "+build+" installed. Type "+("v0" if short else "voidonline"))
 
 if __name__=="__main__": main()

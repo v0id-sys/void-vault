@@ -1,0 +1,27 @@
+[Unit]
+Description=V0ID private HTTPS CONNECT relay
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+User=void-relay
+Group=void-relay
+ExecStart=/usr/bin/python3 -B /opt/void-relay/relay.py --config /etc/void-relay/config.json
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LimitNOFILE=512
+TasksMax=80
+MemoryMax=256M
+UMask=0077
+[Install]
+WantedBy=multi-user.target

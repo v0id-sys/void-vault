@@ -1,4 +1,4 @@
-name: Build private V0ID.ONLINE signer
+name: Build V0ID.ONLINE signer
 on:
   push:
     branches: [main]
@@ -22,13 +22,16 @@ jobs:
         with:
           python-version: '3.13'
       - name: Run local catalog tests
-        run: python -m unittest -v test_vault.py
+        run: |
+          python -m unittest -v test_vault.py
+          python -m unittest discover -s relay -p 'test_*.py' -v
       - name: Assemble pinned, isolated signer
         run: |
           test "$(git -C upstream rev-parse HEAD)" = 2d7c10062bd03201439ece5b0ff2d84882d84435
           python tools/build_signer.py upstream dist
           node --check dist/V0ID.ONLINE/app/baristore/page/store.js
           node --check dist/V0ID.ONLINE/app/baristore/page/setup.js
+          python tools/check_layout.py
           python -m unittest discover -s signer -p 'test_*.py' -v
           (cd dist && sha256sum V0ID.ONLINE.zip v0id-update.zip > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
@@ -51,11 +54,11 @@ jobs:
         with:
           name: V0ID-ONLINE
           path: dist
-      - name: Publish private release
+      - name: Publish public release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: void-online-preview-${{ github.run_number }}
         run: |
-          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "V0ID.ONLINE redesigned library and token-free public bootstrap (when this repository is public). Read signer/INSTALL.md for the verified shell command. Includes automatic GitHub IPA discovery, private build updates, per-device trusted pairing workflow, and bundled NULL. Manual install: v0id-update.zip. Physical iPhone validation pending."
+          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "V0ID.ONLINE with iPhone safe-area layout, v0 launch shortcut and v0id profile names. Read signer/INSTALL.md for the verified shell command. Includes automatic GitHub IPA discovery, public build updates, per-device trusted pairing workflow, and bundled NULL. Manual install: v0id-update.zip. Physical iPhone validation pending."
 

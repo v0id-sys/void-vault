@@ -67,7 +67,7 @@ function voidFeatured(){
   return `<section class="void-feature">
     <div class="void-feature-meta"><span>NULL BROWSER</span><span class="void-live"><i></i> ${newest?"Build available":"Bundled"}</span></div>
     <div class="void-feature-main"><div class="void-null-icon">N<span>.</span></div><div><h2>NULL</h2><p>Private browser · iPhone</p><p class="void-version">${f.version?"Version "+esc(f.version):"Loading package…"}</p></div></div>
-    <p class="void-feature-copy">Install and sign your browser. A trusted HTTPS relay is required to browse.</p>
+    <p class="void-feature-copy">Install and sign your browser. Use Cloudflare WARP on iPhone or your own HTTPS relay.</p>
     <div class="void-actions">
       ${newest?`<button class="void-primary" ${locked} data-id="${esc(newest.id)}" onclick="voidDownload(this,'download')">Get latest build</button>`:""}
       <button class="${newest?"void-secondary":"void-primary"}" ${locked||!f.available?"disabled":""} onclick="voidInstallNull()">${newest?"Use bundled IPA":"Install NULL"}</button>
@@ -81,11 +81,11 @@ function voidRow(a){
   const button=latest&&!a.stale&&!a.error?`<button class="void-get" ${locked} data-id="${esc(a.id)}" onclick="voidDownload(this,'download')">${a.platform==="Windows"?"Get ZIP":archive?"Inspect":update?"Update":"Get"}</button>`:"";
   return `<article class="void-app-row"><div class="void-app-icon ${archive?"void-archive-icon":""}">${esc(String(title||"?").slice(0,1).toUpperCase())}</div><div class="void-row-copy"><h3>${esc(title||"Untitled")}</h3><p>${esc(meta)}</p><span class="${update?"void-update-label":"void-row-status"}">${esc(state)}</span></div><div class="void-row-actions">${button}${saved&&a.platform!=="Windows"?`<button class="void-text" ${locked} data-id="${esc(a.id)}" onclick="voidDownload(this,'stage')">Review</button>`:""}</div></article>`;
 }
-function voidDashboard(){
+function voidDashboard(nested=false){
   const apps=(voidLibrary.apps||[]).filter(a=>a.id!=="null-ios");
   const ready=apps.filter(a=>a.platform==="iOS"||a.likelyIPA),archives=apps.filter(a=>a.source==="archive"&&!a.likelyIPA),desktop=apps.filter(a=>a.platform==="Windows");
   const connected=voidLibrary.connected,paired=!!S?.setup?.paired,locked=voidBusy?"disabled":"";
-  return `<section class="void-dash">
+  return `<section class="void-dash ${nested?"void-nested":"void-root"}">
     <header class="void-head"><img src="icon.png" alt=""><div><h1>v0id<span>.online</span></h1><p>App library</p></div><button class="void-settings" aria-label="Settings" onclick="push({kind:'voidupdates'})">⚙</button></header>
     <div class="void-overview"><div><span class="void-kicker">DEVICE</span><strong class="void-live"><i class="${paired?"":"offline"}"></i>${paired?"Paired":"Setup required"}</strong></div><div><span class="void-kicker">LIBRARY</span><strong>${connected?ready.length+" builds":"Local"}</strong></div><div><span class="void-kicker">VERSION</span><strong>${esc(voidLibrary.build||"—")}</strong></div></div>
     ${!paired?`<button class="void-setup-cta" onclick="push({kind:'voidonboarding'})"><span><b>Finish device setup</b><small>Pair this iPhone and choose a signing identity.</small></span><span aria-hidden="true">›</span></button>`:""}
@@ -102,8 +102,8 @@ function voidDashboard(){
     <footer class="void-footer"><button class="void-text" onclick="actShown('add_home',{app:''})">Add to Home Screen</button><button class="void-text" onclick="push({kind:'voidupdates'})">Settings</button></footer>
   </section>`;
 }
-VIEWS.home_featured=voidDashboard;
-VIEWS.voidapps=()=>pageHtml("Library",voidDashboard());
+VIEWS.home_featured=()=>voidDashboard();
+VIEWS.voidapps=()=>pageHtml("Library",voidDashboard(true));
 VIEWS.voidonboarding=()=>pageHtml("Set up your iPhone",`
   <div class="void-panel"><h2>Your device, your trust</h2><p>Each iPhone needs its own verified pairing record. No shared pairing keys are included.</p></div>
   <div class="void-panel"><h2>1. Device pairing</h2><p>For mobile data, reuse your own verified pairing or import your own pairing file. A new trust record requires the Wi-Fi pairing flow with this engine.</p><button class="void-primary" onclick="push({kind:'voidcellular'})">Use cellular setup</button><button onclick="addClashMiProfile()">Add loopback profile</button>
@@ -115,7 +115,7 @@ VIEWS.voidupdates=()=>pageHtml("Settings",`
   <div class="void-panel"><div class="void-setting-title"><h2>GitHub library</h2><span class="void-live"><i class="${voidLibrary.connected?"":"offline"}"></i>${voidLibrary.privateConnected?"Private access":"Public access"}</span></div>
   ${voidLibrary.privateConnected?`<p>Private builds sync on launch and every three minutes while this view is active. Your credential is not displayed.</p><button onclick="voidCall('sync')">Sync now</button><button onclick="voidCall('disconnect')">Disconnect private access</button>`:`<p>No account or token is needed for public releases. Public discovery checks on launch and every fifteen minutes while open. GitHub limits anonymous requests.</p><button onclick="voidCall('sync')">Sync now</button><details class="void-extra"><summary>Optional private repositories</summary><p>Only connect if you also want to access authorized private repositories or Actions archives.</p><input id="voidUpdateToken" type="password" placeholder="Optional read-only token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="void-primary" ${voidBusy?"disabled":""} onclick="voidEnableUpdates()">Connect private access</button></details>`}
   ${voidNote?`<p role="status">${esc(voidNote)}</p>`:""}</div>
-  <div class="void-panel"><h2>Application updates</h2><p>Installed build ${esc(voidLibrary.build||"—")} · ${voidLibrary.autoUpdates?"Automatic checks enabled":"Not connected"}</p><p>Each fresh launch checks for a verified private release before opening. Close the current session and run <code>voidonline</code> to update.</p></div>
+  <div class="void-panel"><h2>Application updates</h2><p>Installed build ${esc(voidLibrary.build||"—")} · ${voidLibrary.autoUpdates?"Automatic checks enabled":"Not connected"}</p><p>Each fresh launch checks for a checksum-verified GitHub release before opening. Close the current session and run <code>v0</code> or <code>voidonline</code> to update.</p></div>
   <div class="void-panel"><h2>Device &amp; signing</h2><p>Pair locally, then choose a valid certificate or Apple developer identity.</p><button onclick="push({kind:'voidonboarding'})">Device setup</button></div>`);
 async function voidInitial(){
   if(await voidCall("state",{},true) && voidLibrary.connected) await voidCall("sync",{},true);

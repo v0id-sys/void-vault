@@ -16,6 +16,7 @@ class BootstrapTest(unittest.TestCase):
             with patch.object(b,"request",side_effect=response):
                 self.assertEqual(b.install("mock-read-only",docs),number)
             self.assertTrue((docs/"bin/voidonline").is_file())
+            self.assertTrue((docs/"bin/v0").stat().st_mode & 0o100)
             self.assertTrue((home/"app/baristore/discovery.py").is_file())
             self.assertEqual((home/"pairing.plist").read_bytes(),b"existing owner trust")
             self.assertEqual((home/"github-update-token").read_text().strip(),"mock-read-only")
@@ -35,6 +36,7 @@ class BootstrapTest(unittest.TestCase):
             docs=pathlib.Path(td)
             self.assertEqual(b.install("",docs,Opener()),number)
             self.assertTrue((docs/"bin/voidonline").is_file())
+            self.assertTrue((docs/"bin/v0").stat().st_mode & 0o100)
             self.assertFalse((docs/".void-online/github-update-token").exists())
 
     def test_bad_digest_does_not_install(self):

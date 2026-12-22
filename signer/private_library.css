@@ -69,3 +69,12 @@
 .setup .top img{border-radius:13px}.setup .top b{letter-spacing:.02em}.setup .steps .on{background:#f43f51}
 @media(max-width:360px){.void-dash{padding:17px 12px}.void-overview{padding:12px 5px}.void-overview>div{padding:0 6px}.void-overview strong{font-size:11px}.void-app-row{gap:9px;padding:10px}.void-app-icon{width:40px;height:40px;flex-basis:40px}}
 @media(prefers-reduced-motion:reduce){.void-dash *{transition:none!important;animation:none!important}}
+/* Only the root tab sits under the status bar. Pushed pages already have a safe navigation bar. */
+.void-dash.void-root{padding-top:max(22px,calc(env(safe-area-inset-top, 0px) + 16px))}
+.void-head>div{flex:1;min-width:0}
+.void-head img,.void-settings{flex:none}
+.void-head h1{font-size:clamp(21px,6.4vw,27px);line-height:1.22;overflow-wrap:anywhere;white-space:normal}
+.void-head p,.void-feature-copy{line-height:1.4;overflow-wrap:anywhere}
+.void-overview strong{display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.4}
+.void-overview strong.void-live{display:flex}
+@media(max-width:360px){.void-head{gap:9px}.void-head img{width:40px;height:40px}}

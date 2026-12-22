@@ -15,10 +15,30 @@ class PackageTest(unittest.TestCase):
             self.assertIn("v0id-sys/Quill",read("app/baristore/github_catalog.py"))
             self.assertNotIn("Open BariStore",read("app/baristore/github_catalog.py"))
             p=plistlib.loads(z.read("V0ID.ONLINE/V0ID-Home.mobileconfig"))
+            self.assertEqual(p["PayloadDisplayName"],"v0id")
+            self.assertEqual(p["PayloadOrganization"],"v0id")
+            home=read("app/baristore/home.py")
+            self.assertIn('name = "v0id" if target.words',home)
+            self.assertIn('"PayloadOrganization": "v0id"',home)
+            self.assertIn('MACHINE_NAME = "v0id"',read("app/baristore/apple/portal.py"))
             self.assertEqual(len(p["PayloadContent"]),1)
             self.assertEqual(p["PayloadContent"][0]["PayloadType"],"com.apple.webClip.managed")
             self.assertEqual(p["PayloadContent"][0]["URL"],"ashellmini://voidonline")
             self.assertTrue(p["PayloadContent"][0]["IsRemovable"])
+    def test_existing_user_shortcut(self):
+        import runpy
+        shortcut=runpy.run_path(str(DIST/"V0ID.ONLINE/app/baristore/shortcut.py"))
+        with tempfile.TemporaryDirectory() as d:
+            docs=pathlib.Path(d)
+            folder=docs/"bin"
+            folder.mkdir()
+            (folder/"voidonline").write_text('print("launched")')
+            home = docs/".void-online"
+            self.assertTrue(shortcut["ensure_shortcut"](home))
+            self.assertTrue(shortcut["ensure_shortcut"](home))
+            (folder/"v0").write_text("existing")
+            self.assertFalse(shortcut["ensure_shortcut"](home))
+            self.assertEqual((folder/"v0").read_text(),"existing")
     def test_local_catalog_safety(self):
         # Import only the catalogue backend, no Apple/device credentials or services.
         sys.path.insert(0,str(DIST/"V0ID.ONLINE/app"))

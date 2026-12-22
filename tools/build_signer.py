@@ -44,7 +44,7 @@ def build(upstream, out):
     p.write_text(s)
     # Never contact the upstream update/anisette-feed endpoint.
     p=engine/"update.py"
-    p.write_text('"""Updates are delivered only through private V0ID.ONLINE releases."""\ndef newer_available(): return None\ndef download_and_replace(step): raise RuntimeError("Install a new private V0ID.ONLINE release.")\n')
+    p.write_text('"""Updates are delivered only through V0ID.ONLINE releases."""\ndef newer_available(): return None\ndef download_and_replace(step): raise RuntimeError("Install a new V0ID.ONLINE release.")\n')
     p=engine/"apple"/"anisette.py"
     replace(p,'    global _last_attempt\n','    return  # no upstream server-list request\n    global _last_attempt\n')
     p=engine/"app.py"
@@ -57,6 +57,19 @@ def build(upstream, out):
     p=engine/"home.py"
     replace(p,'PREFIX = "io.github.barismd.baristore.home"','PREFIX = "online.v0id.private.home"')
     replace(p,'target.words == ["baristore"]','target.words == ["voidonline"]')
+    # New profile labels only. Preserve the profile IDs, existing keys and Apple-issued data.
+    replace(p, 'texts.say("BariStore on the Home Screen")', '"v0id"')
+    replace(p, 'else texts.say("{0} with JIT", target.label)', 'else "v0id · " + texts.say("{0} with JIT", target.label)')
+    portal=engine/"apple"/"portal.py"
+    replace(portal, 'MACHINE_NAME = "BariStore"', 'MACHINE_NAME = "v0id"')
+    replace(portal, 'der.utf8("BariStore")', 'der.utf8("v0id")', 2)
+    replace(portal, '"BariStore App"', '"v0id App"')
+    replace(portal, '"BariStore %s"', '"v0id %s"')
+    for filename, count in (("app.py",2),("install.py",1),("modules.py",1)):
+        path=engine/filename
+        suffix='cert.machine_id' if filename=="install.py" else "password"
+        replace(path, 'p12.pkcs12(cert.der, cert.key, '+suffix+', "BariStore")', 'p12.pkcs12(cert.der, cert.key, '+suffix+', "v0id")', count)
+    replace(engine/"app.py","BariStore-Certificate.","v0id-Certificate.",2)
     # Keep upstream package name internal (imports), but do not use its installed command, values or state.
     p=engine/"web.py"
     replace(p,'        if route == "/":','        if route == "/loopback.yaml":\n            return self._send(200, pkgutil.get_data(__package__, "void-loopback.yaml"), "text/yaml")\n        if route == "/":')
@@ -91,13 +104,13 @@ def build(upstream, out):
             s=p.read_text().replace("BariStore","V0ID.ONLINE")
             s=re.sub(r"(?<![A-Za-z0-9_.-])baristore(?= (?:openjit|refresh|open|update)|</b>|\x60|[\x22\x27])","voidonline",s)
             p.write_text(s)
-    replace(engine/"home.py", '"PayloadOrganization": "BariStore"', '"PayloadOrganization": "V0ID.ONLINE"')
+    replace(engine/"home.py", '"PayloadOrganization": "BariStore"', '"PayloadOrganization": "v0id"')
     # Reuse only the existing catalogue/validation backend; not its obsolete UI / external handoff.
     source=(ROOT/"vault.py").read_text().split("# All resources are bundled.",1)[0]
     source=re.sub(r"DEFAULT_CATALOG = \{.*?\n\}", "DEFAULT_CATALOG = "+repr(json.loads((ROOT/"catalog.json").read_text())),source,flags=re.S)
     (engine/"github_catalog.py").write_text(source)
     shutil.copyfile(ROOT/"signer/private_library.py",engine/"private_library.py")
-    for name in ("cellular_pairing.py","auto_update.py","discovery.py"):
+    for name in ("cellular_pairing.py","auto_update.py","discovery.py","shortcut.py"):
         shutil.copyfile(ROOT/"signer"/name,engine/name)
     # Pin actual owner-provided browser build within the code update.
     featured=engine/"featured";featured.mkdir()
@@ -120,10 +133,10 @@ def build(upstream, out):
     for name in ("logo.png","icon.png"):(engine/name).write_bytes(icon())
     (pack/"V0ID-Icon.png").write_bytes(icon())
     clip={"PayloadType":"com.apple.webClip.managed","PayloadVersion":1,"PayloadIdentifier":"online.v0id.private.home.clip","PayloadUUID":str(uuid.uuid5(uuid.NAMESPACE_URL,"online.v0id.private.home.clip")),"PayloadDisplayName":"V0ID.ONLINE","Label":"V0ID.ONLINE","URL":"ashellmini://voidonline","IsRemovable":True,"FullScreen":True,"Precomposed":True,"Icon":icon()}
-    profile={"PayloadType":"Configuration","PayloadVersion":1,"PayloadIdentifier":"online.v0id.private.home","PayloadUUID":str(uuid.uuid5(uuid.NAMESPACE_URL,"online.v0id.private.home")),"PayloadDisplayName":"V0ID.ONLINE Home Screen","PayloadOrganization":"V0ID.ONLINE","PayloadContent":[clip]}
+    profile={"PayloadType":"Configuration","PayloadVersion":1,"PayloadIdentifier":"online.v0id.private.home","PayloadUUID":str(uuid.uuid5(uuid.NAMESPACE_URL,"online.v0id.private.home")),"PayloadDisplayName":"v0id","PayloadOrganization":"v0id","PayloadContent":[clip]}
     (pack/"V0ID-Home.mobileconfig").write_bytes(plistlib.dumps(profile))
     shutil.copyfile(ROOT/"signer/INSTALL.md",pack/"INSTALL.md")
-    (pack/"PROVENANCE.txt").write_text("V0ID.ONLINE: private build\nMIT signing engine: https://github.com/barismd/BariStore\nPinned commit: "+PIN+"\nSee UPSTREAM-LICENSE.txt. Local catalog and dashboard added for v0id-sys.\n")
+    (pack/"PROVENANCE.txt").write_text("V0ID.ONLINE: public build\nMIT signing engine: https://github.com/barismd/BariStore\nPinned commit: "+PIN+"\nSee UPSTREAM-LICENSE.txt. Local catalog and dashboard added for v0id-sys.\n")
     if not compileall.compile_dir(pack,quiet=1):raise RuntimeError("Python compile check failed")
     for d in sorted(pack.rglob("__pycache__"),reverse=True):shutil.rmtree(d)
     with zipfile.ZipFile(out/"V0ID.ONLINE.zip","w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:

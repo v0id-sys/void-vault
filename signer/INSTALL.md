@@ -1,9 +1,13 @@
-# V0ID.ONLINE — private on-device signer (preview)
+# V0ID.ONLINE — on-device signer (preview)
 
 **Built for iPhone 14 Pro Max running iOS 27.3, with a-Shell mini. Device validation remains pending.** 
 No installed BariStore application is needed. Signing and local iPhone pairing code is bundled at a fixed, MIT-licensed upstream revision; the private catalogue, brand, state and launcher are separate.
 
-## Install (no PC; mobile data supported)
+## Quick launch
+
+If you already have the public updater, close your session and run `voidonline` once. Open the library to install the short command. After that, run `v0` to check for new builds and launch. Both commands start the same updater. If another file already occupies `~/Documents/bin/v0`, the installer leaves it alone. Use `voidonline` in that case.
+
+## Install over mobile data
 
 1. Install **a-Shell mini** (or a-Shell). Enable cellular access if applicable.
 2. Ensure the v0id-sys/void-vault repository is public and the latest release has finished publishing.
@@ -20,11 +24,11 @@ The public mode accesses public GitHub releases and public repository IPA files.
 
 ### Manual fallback
 
-Open [releases](https://github.com/v0id-sys/void-vault/releases) while signed in; download **v0id-update.zip**, extract it in Files, and move the entire **v0id update** folder into **On My iPhone → a-Shell mini**. In a-Shell mini run:
+Open [releases](https://github.com/v0id-sys/void-vault/releases) and download **v0id-update.zip**, extract it in Files, and move the entire **v0id update** folder into **On My iPhone → a-Shell mini**. In a-Shell mini run:
 
 ```sh
 python3 "$HOME/Documents/v0id update/install.py"
-voidonline
+v0
 ```
 
 Public release checks and discovery run automatically; connecting GitHub is optional.
@@ -41,16 +45,19 @@ rm -f "$HOME/Documents/bin/voidonline"
 Choose a unique backup name if the destination already exists. Do not delete your only pairing record or certificate. Re-run the bootstrap to exercise the new-user setup. Existing same-device trust can be imported when appropriate.
 
 ## Home Screen
+
+New Home Screen configuration profiles show **v0id**. To refresh the label use **Add to Home Screen** in the updated library and review the new icon profile in Settings. If necessary, remove only the previous Home Screen web clip for this app. Keep your developer identities and pairing records. Existing Apple-signed profiles, certificate names and developer trust entries retain the issuer's identity.
+
 Options → Shortcuts → Add to Home Screen, or in Shortcuts create an a-Shell mini Execute Command action with `voidonline`, Open app = Yes, and optionally Set VPN = Connect before it. Name the Shortcut V0ID.ONLINE and Add to Home Screen. Choose V0ID-Icon.png in Files (or save to Photos if needed). This is an icon opening the local app, not a separately signed native IPA.
 An optional locally generated Web Clip profile V0ID-Home.mobileconfig contains only a removable icon pointing to ashellmini://voidonline. Inspect it in Settings before installing; if Web Clips do not work on your iOS build, use Shortcuts.
 
-## Private GitHub library
+## GitHub library
 
 The home dashboard displays a bundled NULL build, discovered iPhone packages and local imports without revealing the token. The first launch and every fifteen minutes in public mode (three minutes with private access) while the UI is foregrounded, V0ID.ONLINE checks the authorized repositories owned by v0id-sys. It discovers direct `.ipa` release assets and tracked repository files on scanned branches. Actions artifacts with iOS/IPA-like names appear as candidates; other Actions archives appear under Other build archives, and are inspected on demand. GitHub does not expose individual files inside arbitrary Actions ZIPs in artifact metadata, so those packages cannot be identified as IPAs without downloading the archive. When an archive contains multiple IPAs, choose one to review. Expired artifacts need a fresh build.
 
 Anonymous mode scans public releases and default-branch repository files, not Actions artifacts, which require authentication. The scanner bounds API pagination and branch count, marks partial scans, and caches the last catalogue. It uses no GitHub credential in the dashboard or URLs. New private repositories must be included in the token's repository access. Disconnect in Settings clears the saved token and cached discoveries. Downloaded files remain on your phone. GitHub release digests and immutable Git blob hashes are verified where available, and IPA bundle/architecture validation and explicit signing review happen before installation. Git LFS pointer files should be published as release assets instead.
 
-NULL (bundled v0.2.1) is always available offline. New releases from null-browser automatically appear after sync; the latest build can be selected instead of the bundled one. NULL requires a trusted HTTPS CONNECT proxy configured by the user; no proxy or credentials are supplied.
+NULL (bundled v0.2.1) is always available offline. New releases from null-browser automatically appear after sync; the latest build can be selected instead of the bundled one. NULL 0.2.1 requires a trusted HTTPS CONNECT proxy. Version 0.2.2 adds an optional iOS Cloudflare WARP check. See [connection choices](../relay/README.md).
 
 ## JIT and limits
 JIT is for compatible, development-signed apps with appropriate debugging entitlements on your paired device. From My Apps, choose an app and its JIT action. On iOS 27 the debugging session may need a-Shell running in the background for the app's lifetime.
@@ -58,7 +65,7 @@ Free Apple accounts are limited to 3 installed apps per device and 7-day provisi
 
 ## Updates
 
-The bootstrap enables automatic updates immediately, without a token in public mode. Every fresh normal launch of `voidonline` checks the private repository for a more recent checksum-verified release **before** opening the UI. The launcher keeps pairing and signing preferences intact and defers replacing a running app session. If the check fails, it opens the installed build. The GitHub library also refreshes when first opened, after connection, and periodically while foregrounded; iOS suspension prevents guaranteed background refresh or instantaneous push delivery.
+The bootstrap enables automatic updates immediately, without a token in public mode. Every fresh normal launch of `v0` or `voidonline` checks the public repository for a more recent checksum-verified release **before** opening the UI. The launcher keeps pairing and signing preferences intact and defers replacing a running app session. If the check fails, it opens the installed build. The GitHub library also refreshes when first opened, after connection, and periodically while foregrounded; iOS suspension prevents guaranteed background refresh or instantaneous push delivery.
 
 Every successful main-branch signer build publishes a private release. Allow the Actions workflow to finish before testing a new version. Manual installation remains supported using the verified release ZIP.
 
