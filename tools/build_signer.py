@@ -57,6 +57,8 @@ def build(upstream, out):
     p=engine/"home.py"
     replace(p,'PREFIX = "io.github.barismd.baristore.home"','PREFIX = "online.v0id.private.home"')
     replace(p,'target.words == ["baristore"]','target.words == ["voidonline"]')
+    # An existing install may stop on the setup screen before the library opens.
+    replace(engine/"launcher.py", 'def run(argv):', 'def run(argv):\n    from . import state, shortcut\n    shortcut.ensure_shortcut(state.home())')
     # New profile labels only. Preserve the profile IDs, existing keys and Apple-issued data.
     replace(p, 'texts.say("BariStore on the Home Screen")', '"v0id"')
     replace(p, 'else texts.say("{0} with JIT", target.label)', 'else "v0id · " + texts.say("{0} with JIT", target.label)')

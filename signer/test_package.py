@@ -17,6 +17,7 @@ class PackageTest(unittest.TestCase):
             p=plistlib.loads(z.read("V0ID.ONLINE/V0ID-Home.mobileconfig"))
             self.assertEqual(p["PayloadDisplayName"],"v0id")
             self.assertEqual(p["PayloadOrganization"],"v0id")
+            self.assertIn("shortcut.ensure_shortcut(state.home())",read("app/baristore/launcher.py"))
             home=read("app/baristore/home.py")
             self.assertIn('name = "v0id" if target.words',home)
             self.assertIn('"PayloadOrganization": "v0id"',home)

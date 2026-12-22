@@ -1,5 +1,6 @@
 """Exercise the actual packaged library with simulated iPhone safe insets in CI."""
 from pathlib import Path
+from html import escape
 import re
 import shutil
 import subprocess
@@ -27,20 +28,23 @@ for width, height, top, side in [(430,932,59,0),(375,812,44,0),(320,568,20,0),(9
       .filter(el=>el.clientWidth>0 && el.scrollWidth>el.clientWidth+1);
     const topInset="""+str(top)+""", sideInset="""+str(side)+""";
     if(rect.width>0 && rect.height>0 && rect.y>=topInset && rect.y<topInset+65 &&
-       rect.x>=sideInset && rect.right<=root.clientWidth+sideInset+1 && !clipped.length &&
+       rect.x>=sideInset && rect.right<=root.getBoundingClientRect().right+1 && rect.right<=innerWidth-sideInset+1 && !clipped.length &&
        parseFloat(getComputedStyle(root.querySelector('.void-dash')).paddingTop)>=topInset+12){
        root.innerHTML=voidDashboard(true);
        if(parseFloat(getComputedStyle(root.querySelector('.void-dash')).paddingTop)<=24)
-         document.body.dataset.layout='pass';
+         parent.document.body.dataset.layout='pass';
     }
-    document.body.append('bounds='+JSON.stringify(rect)+' overflow='+clipped.map(el=>el.className));
+    parent.document.body.append('bounds='+JSON.stringify(rect)+' overflow='+clipped.map(el=>el.className));
     </script>"""
     with tempfile.TemporaryDirectory() as td:
         p = Path(td)/"library.html"
-        p.write_text(html)
+        # Headless Chrome enforces a minimum outer window width. Use a sized
+        # inner viewport and require the exact dimensions under test.
+        html = html.replace('if(rect.width>0',f'if(innerWidth==={width} && innerHeight==={height} && rect.width>0')
+        p.write_text(f'<!DOCTYPE html><body><iframe width="{width}" height="{height}" srcdoc="{escape(html)}"></iframe></body>')
         result = subprocess.run([chrome,"--headless","--disable-gpu","--no-sandbox","--disable-background-networking",
             "--user-data-dir="+td+"/chrome",f"--window-size={width},{height}","--dump-dom",p.as_uri()],
             check=True,capture_output=True,text=True,timeout=30)
-        print(width,result.stdout.split("</script>")[-1][:300])
+        print(width,result.stdout.split("</iframe>")[-1][:300])
         if 'data-layout="pass"' not in result.stdout:
             raise RuntimeError(f"{width}px library layout failed: {result.stderr[-300:]}")

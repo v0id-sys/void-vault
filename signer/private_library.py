@@ -15,8 +15,6 @@ _library = None
 def library():
     global _library
     if _library is None:
-        from .shortcut import ensure_shortcut
-        ensure_shortcut(state.home())
         root = Path(state.home()) / "github"
         files = Path(state.exports()) / "Builds"
         _library = discovery.Library(root, files)
