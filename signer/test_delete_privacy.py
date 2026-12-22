@@ -9,7 +9,7 @@ sys.path.insert(0, str(pathlib.Path("dist/V0ID.ONLINE/app")))
 from baristore import app, auto_update, device_delete as d, http, log, private_library as lib, web
 from baristore.pairing import identity
 
-BID = "test.managed.app"
+BID = "test.managed.app.ABC1234567"
 
 class DeleteTests(unittest.TestCase):
     def setUp(self):
@@ -27,13 +27,15 @@ class DeleteTests(unittest.TestCase):
         mock(d.session, "looped", True)
         self.wifi = mock(d.netinfo, "wifi_joined", False)
         self.cell = mock(d.netinfo, "cellular_up", True)
-        mock(d.install, "installed", [Obj(bundle_id=BID, ipa_path=str(self.file))])
+        self.entry = d.install.Installed(bundle_id=BID, original_id="test.managed.app", ipa_path=str(self.file))
+        self.registry = mock(d.install, "installed", [self.entry])
         self.save = mock(d.install, "save_installed")
         self.probe = mock(d.services, "developer_mode", True)
         self.conn = MagicMock()
-        self.conn.request.return_value = {"Status":"Complete","LookupResult":{BID:{"CFBundleIdentifier":BID}}}
+        self.conn.request.side_effect = AssertionError("No separate lookup required")
+        self.conn.recv.side_effect = [{"Status":"Uninstalling"}, {"Status":"Complete"}]
         mock(d.services.ServiceConn, "open", self.conn)
-        self.remove = mock(d.services, "uninstall")
+        self.remove = self.enterContext(patch.object(d.services, "uninstall", wraps=d.services.uninstall))
 
     def delete(self):
         return app.App.delete_app(self.a, BID)
@@ -58,7 +60,9 @@ class DeleteTests(unittest.TestCase):
         self.save.assert_called_once_with([])
         self.assertFalse(self.file.exists())
         self.assertEqual(self.a.i["device_apps"], [])
-        self.assertEqual(self.conn.request.call_args.args[0]["ClientOptions"]["BundleIDs"], [BID])
+        self.conn.request.assert_not_called()
+        self.conn.send.assert_called_once_with({"Command":"Uninstall","ApplicationIdentifier":BID})
+        self.assertEqual(self.conn.recv.call_count,2)
         self.conn.close.assert_called_once()
 
     def test_new_tunnel_on_cellular_through_actual_route(self):
@@ -127,13 +131,28 @@ class DeleteTests(unittest.TestCase):
         self.a.check_cancel.side_effect = [None, None, app.Cancelled()]
         with self.assertRaises(app.Cancelled): self.delete()
         self.a.check_cancel.side_effect = None
-        self.conn.request.return_value = {"Status":"Complete","LookupResult":{}}
+        self.registry.side_effect = [[self.entry], []]
         with self.assertRaises(app.TaskError): self.delete()
         self.remove.assert_not_called()
         self.save.assert_not_called()
 
+    def test_replaced_entry_or_wrong_identifier(self):
+        with self.assertRaises(app.TaskError): d.remove(self.a, self.entry.original_id)
+        self.registry.side_effect = [[self.entry], [self.entry.copy(ipa_path="changed.ipa")]]
+        with self.assertRaises(app.TaskError): self.delete()
+        self.conn.send.assert_not_called()
+        self.save.assert_not_called()
+
+    def test_explicit_ios_failure_retains_entry(self):
+        self.conn.recv.side_effect = [{"Error":"ApplicationNotFound"}]
+        with self.assertRaises(d.services.ServiceError): self.delete()
+        self.conn.send.assert_called_once_with({"Command":"Uninstall","ApplicationIdentifier":BID})
+        self.conn.close.assert_called_once()
+        self.save.assert_not_called()
+        self.assertTrue(self.file.exists())
+
     def test_connection_loss_no_replay(self):
-        self.remove.side_effect = OSError()
+        self.conn.recv.side_effect = OSError()
         with self.assertRaises(OSError): self.delete()
         self.remove.assert_called_once()
         self.save.assert_not_called()

@@ -57,33 +57,30 @@ def check_identity(current, expected):
     return current
 
 
-def present(current, bundle_id):
-    """Ask installation_proxy for this identifier only, without a full inventory."""
-    conn = services.ServiceConn.open(current, services.INSTALL)
-    try:
-        response = conn.request({"Command": "Lookup", "ClientOptions": {
-            "ApplicationType": "User", "BundleIDs": [bundle_id],
-            "ReturnAttributes": ["CFBundleIdentifier"]}})
-        items = response.get("LookupResult") or {}
-        return (not response.get("Error") and response.get("Status") == "Complete"
-                and isinstance(items, dict) and isinstance(items.get(bundle_id), dict)
-                and items[bundle_id].get("CFBundleIdentifier") == bundle_id)
-    finally:
-        conn.close()
+def managed_entry(bundle_id):
+    """The local registry holds the actual signed ID, including any team suffix."""
+    from .app import TaskError
+    matches = [e for e in install.installed() if e.bundle_id == bundle_id]
+    if not bundle_id or len(matches) != 1:
+        raise TaskError("Select one app managed by V0ID.ONLINE.")
+    return matches[0]
 
 
 def remove(app, bundle_id):
     from .app import TaskError
-    if not bundle_id or not any(x.bundle_id == bundle_id for x in install.installed()):
-        raise TaskError("Select an app managed by V0ID.ONLINE.")
+    before = managed_entry(bundle_id)
     current = verified_session(app)
-    app.step("Checking the selected app")
-    if not present(current, bundle_id):
-        raise TaskError("Could not verify this app on your iPhone. Refresh My Apps.")
-    app.step("Deleting from this iPhone")
+    # Connection prompts may take time. Recheck the exact entry rather than
+    # relying on a separate Lookup response or enumerating unrelated apps.
+    selected = managed_entry(bundle_id)
+    if (selected.ipa_path, selected.cert_serial, selected.original_id) != (
+            before.ipa_path, before.cert_serial, before.original_id):
+        raise TaskError("The selected app changed. Open My Apps and confirm again.")
+    app.step("Deleting the selected app")
     app.check_cancel()
-    # No automatic retry. A disconnected response may follow a completed uninstall.
-    services.uninstall(current, bundle_id)
+    # Only the installation service's Complete response permits registry cleanup.
+    # A disconnected response may follow a successful uninstall. Never replay.
+    services.uninstall(current, selected.bundle_id)
     with app.lock:
         app.i["device_apps"] = [a for a in app.i.get("device_apps") or []
                                 if a.get("bundle_id") != bundle_id]
