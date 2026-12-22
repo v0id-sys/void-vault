@@ -57,6 +57,33 @@ class DiscoveryTest(unittest.TestCase):
             self.assertEqual(e.exception.names,["a.ipa","folder/b.ipa"])
             digest,info=d.download(fake,app,outer,ipa,"folder/b.ipa")
             self.assertEqual(info["bundle"],"personal.nullbrowser.app")
+    def test_public_discovery_skips_actions_and_private_repositories(self):
+        routes={
+            "/users/v0id-sys/repos":[{"full_name":"v0id-sys/null-browser","default_branch":"main"},{"full_name":"v0id-sys/private","private":True}],
+            "/repos/v0id-sys/null-browser/releases":[{"tag_name":"release-1","assets":[{"name":"NULL.ipa","id":12,"state":"uploaded","updated_at":"2026-12-22","size":100}]}],
+            "/repos/v0id-sys/null-browser/git/trees/main":{"tree":[]},
+        }
+        fake=type("GH",(),{"json":lambda self,p:routes[p.split("?")[0]]})()
+        rows,warnings=d.discover_public(fake)
+        self.assertEqual(len(rows),1)
+        self.assertTrue(rows[0]["public"])
+        self.assertFalse(warnings)
+        self.assertEqual(rows[0]["latest"]["tag"],"release-1")
+
+    def test_public_release_digest(self):
+        content=pathlib.Path("bundled/NULL-unsigned.ipa").read_bytes()
+        class Opener:
+            def open(self,req,**kwargs):
+                assert req.get_header("Authorization") is None
+                assert req.full_url=="https://github.com/v0id-sys/null-browser/releases/download/release-1/NULL.ipa"
+                return io.BytesIO(content)
+        fake=type("GH",(),{"token":"","opener":Opener()})()
+        app={"public":True,"source":"release","repo":"v0id-sys/null-browser","package":"NULL.ipa","latest":{"tag":"release-1","name":"NULL.ipa","bytes":len(content),"digest":"sha256:"+hashlib.sha256(content).hexdigest()}}
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            digest,info=d.download(fake,app,root/"outer.zip",root/"app.ipa")
+            self.assertEqual(info["bundle"],"personal.nullbrowser.app")
+
     def test_partial_scan_keeps_cached_entries(self):
         with tempfile.TemporaryDirectory() as td:
             root=pathlib.Path(td);v=d.Library(root/"state",root/"files")

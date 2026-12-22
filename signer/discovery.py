@@ -119,6 +119,48 @@ def discover(gh, configured):
     return list(results.values()), sorted(set(warnings))
 
 
+def discover_public(gh):
+    """Anonymous discovery: public release assets and default-branch IPA files.
+    GitHub Actions archive downloads require authenticated access, so public CI
+    should publish installable IPAs as release assets instead.
+    """
+    results, warnings = {}, []
+    repos = list(page(gh, "/users/" + OWNER + "/repos?type=owner&sort=updated"))
+    # Keep anonymous requests bounded. The public API has a small hourly limit.
+    if len(repos)>20: warnings.append("Additional public repositories")
+    for obj in repos[:20]:
+        repo=obj.get("full_name","")
+        if not isinstance(repo,str) or not g.REPO_RE.fullmatch(repo) or not repo.lower().startswith(OWNER+"/") or obj.get("private"):
+            continue
+        base="/repos/"+repo
+        try:
+            for release in page(gh,base+"/releases"):
+                tag=release.get("tag_name")
+                if release.get("draft") or not safe_name(tag):continue
+                for asset in release.get("assets",[]):
+                    name,aid=asset.get("name"),asset.get("id")
+                    if not safe_name(name) or "/" in name or "\\" in name or not IPA_NAME.search(name) or not isinstance(aid,int) or aid<=0 or asset.get("state")!="uploaded":continue
+                    row=entry(repo,"release",name,name,{"kind":"release","id":aid,"sort":aid,"created":asset.get("updated_at",""),
+                        "bytes":asset.get("size",0),"digest":asset.get("digest") or "","commit":tag,"tag":tag,"name":name},public=True)
+                    prev=results.get(row["id"])
+                    if not prev or (row["latest"]["created"],aid)>(prev["latest"]["created"],prev["latest"]["id"]):results[row["id"]]=row
+        except (g.VaultError,OSError,ValueError,TypeError):
+            warnings.append(repo+" releases")
+        branch=obj.get("default_branch") or "main"
+        if not safe_name(branch):continue
+        try:
+            tree=gh.json(base+"/git/trees/"+quote(branch,safe="")+"?recursive=1")
+            if tree.get("truncated"):warnings.append(repo+" large tree")
+            for f in tree.get("tree",[]):
+                path,sha=f.get("path"),f.get("sha")
+                if f.get("type")!="blob" or not safe_name(path) or not IPA_NAME.search(path) or not isinstance(sha,str) or not re.fullmatch(r"[a-f0-9]{40}",sha):continue
+                row=entry(repo,"blob",path+":"+branch,PurePosixPath(path).name,{"kind":"blob","id":sha,"created":"","bytes":f.get("size",0),"commit":sha[:10]},path=path,branch=branch,public=True)
+                results[row["id"]]=row
+        except (g.VaultError,OSError,ValueError,TypeError):
+            warnings.append(repo+" source files")
+    return list(results.values()),sorted(set(warnings))
+
+
 class ChooseMember(g.VaultError):
     def __init__(self, names):
         super().__init__("Choose an IPA from this archive.")
@@ -145,7 +187,19 @@ def download(gh, app, outer, package, member=None):
         if h.hexdigest() != sha:
             raise g.VaultError("Repository file checksum mismatch (Git LFS pointers require a release or Actions upload).")
     elif kind == "release":
-        digest = gh.download(app["repo"], version, package)
+        if app.get("public") and not getattr(gh,"token",""):
+            from urllib.request import Request
+            repo=app["repo"]
+            if not g.REPO_RE.fullmatch(repo) or not repo.lower().startswith(OWNER+"/"):raise g.VaultError("Invalid source repository.")
+            tag,name=version["tag"],version["name"]
+            url="https://github.com/"+repo+"/releases/download/"+quote(tag,safe="")+"/"+quote(name,safe="")
+            with gh.opener.open(Request(url,headers={"User-Agent":"V0ID-ONLINE"}),timeout=90) as src,package.open("xb") as out:
+                size,digest=g.copy_limited(src,out)
+            if version.get("bytes") and size!=version["bytes"]:raise g.VaultError("Release asset length mismatch.")
+            expected=version.get("digest")
+            if expected and expected.lower()!="sha256:"+digest:raise g.VaultError("Release asset checksum mismatch.")
+        else:
+            digest = gh.download(app["repo"], version, package)
     elif kind == "archive":
         gh.download(app["repo"], version, outer)
         with zipfile.ZipFile(outer) as archive:
@@ -181,9 +235,10 @@ class Library(g.Vault):
         self.latest.update(self.load("latest.json", {}))
 
     def sync(self):
-        super().sync()
+        self.catalog_error=""
+        if self.token: super().sync()
         try:
-            rows, self.warnings = discover(g.GitHub(self.token), self.apps)
+            rows, self.warnings = (discover(g.GitHub(self.token), self.apps) if self.token else discover_public(g.GitHub("")))
             # Do not erase previously seen sources if a scan failed partway through.
             if self.warnings:
                 combined = {a["id"]: dict(a, stale=True) for a in self.discovered}
@@ -207,8 +262,10 @@ class Library(g.Vault):
 
     def all(self):
         data = super().all()
-        data["apps"] += [{**a, "downloaded": self.records.get(a["id"])} for a in self.discovered]
-        data.update(syncedAt=self.synced_at, partialScan=bool(self.warnings))
+        if not self.token:
+            data["apps"]=[a for a in data["apps"] if a.get("downloaded") and a["id"].startswith("local-")]
+        data["apps"] += [{**a, "downloaded": self.records.get(a["id"])} for a in self.discovered if self.token or a.get("public")]
+        data.update(connected=True,privateConnected=bool(self.token),publicMode=not bool(self.token),syncedAt=self.synced_at, partialScan=bool(self.warnings))
         return data
 
     def fetch(self, aid, member=None):
@@ -218,7 +275,7 @@ class Library(g.Vault):
         app = next((a for a in self.discovered if a["id"] == aid), None)
         if not app:
             return super().fetch(aid)
-        if not self.token or app.get("stale"):
+        if (not self.token and not app.get("public")) or app.get("stale"):
             raise g.VaultError("Refresh GitHub access before downloading this build.")
         version = app["latest"]
         with tempfile.TemporaryDirectory(dir=self.root) as td:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Private, cellular-friendly V0ID.ONLINE bootstrap. Standard library only."""
+"""Public or authenticated V0ID.ONLINE bootstrap; standard library only."""
 import getpass
 import hashlib
 import json
@@ -38,9 +38,9 @@ class Redirect(urllib.request.HTTPRedirectHandler):
         return result
 
 def request(opener, token, path, accept="application/vnd.github+json"):
-    return opener.open(urllib.request.Request("https://api.github.com"+path, headers={
-        "Authorization":"Bearer "+token,"Accept":accept,"User-Agent":"V0ID-ONLINE-Bootstrap",
-        "X-GitHub-Api-Version":"2022-11-28"}),timeout=30)
+    headers={"Accept":accept,"User-Agent":"V0ID-ONLINE-Bootstrap","X-GitHub-Api-Version":"2022-11-28"}
+    if token: headers["Authorization"]="Bearer "+token
+    return opener.open(urllib.request.Request("https://api.github.com"+path,headers=headers),timeout=30)
 
 def select(releases):
     found=[]
@@ -75,6 +75,7 @@ def unpack(archive, destination, number):
             "V0ID-Loopback.yaml","V0ID-Icon.png","V0ID-Home.mobileconfig")
     if not all((destination/i).is_file() for i in needed): raise ValueError("Redesigned release isn't available yet. Wait for the GitHub build.")
     if int((destination/"app/build-number").read_text())!=number:raise ValueError("Release version mismatch.")
+    if "def discover_public(" not in (destination/"app/baristore/discovery.py").read_text():raise ValueError("Wait for the public-mode build to finish publishing.")
     for p in destination.rglob("*.py"):
         compile(p.read_bytes(),str(p),"exec")
 
@@ -96,7 +97,7 @@ def save_token(home, token):
 def install(token, docs=None, opener=None):
     docs=Path(docs or Path.home()/"Documents")
     if not docs.is_dir():raise ValueError("Open a-Shell or a-Shell mini and run the command there.")
-    if not token or len(token)>512 or any(c.isspace() for c in token):raise ValueError("Enter a valid GitHub token.")
+    if not isinstance(token,str) or len(token)>512 or any(c.isspace() for c in token):raise ValueError("Enter a valid GitHub token.")
     opener=opener or urllib.request.build_opener(Redirect())
     home=docs/".void-online"
     if home.is_symlink():raise ValueError("Unexpected install directory.")
@@ -110,7 +111,7 @@ def install(token, docs=None, opener=None):
                 active=response.status==200
         except Exception:active=False
         if active:raise ValueError("Close V0ID.ONLINE completely, then run setup again.")
-    print("Checking your private release over the current network…",flush=True)
+    print("Checking the latest release over the current network…",flush=True)
     with request(opener,token,f"/repos/{REPO}/releases?per_page=50") as r:raw=r.read(2*1024*1024+1)
     if len(raw)>2*1024*1024:raise ValueError("Release list is too large.")
     number,asset=select(json.loads(raw))
@@ -120,7 +121,12 @@ def install(token, docs=None, opener=None):
     with tempfile.TemporaryDirectory(prefix="void-bootstrap-",dir=home) as td:
         stage=Path(td);archive=stage/"package.zip"
         h=hashlib.sha256();size=0
-        with request(opener,token,f"/repos/{REPO}/releases/assets/{asset['id']}","application/octet-stream") as src,archive.open("xb") as out:
+        if token:
+            source=request(opener,token,f"/repos/{REPO}/releases/assets/{asset['id']}","application/octet-stream")
+        else:
+            url=f"https://github.com/{REPO}/releases/download/void-online-preview-{number}/V0ID.ONLINE.zip"
+            source=opener.open(urllib.request.Request(url,headers={"User-Agent":"V0ID-ONLINE-Bootstrap"}),timeout=30)
+        with source as src,archive.open("xb") as out:
             while True:
                 data=src.read(128*1024)
                 if not data:break
@@ -138,14 +144,14 @@ def install(token, docs=None, opener=None):
             mod.DOCS=docs;mod.HOME=home;mod.main()
         else:
             runpy.run_path(str(pkg/"install.py"),run_name="__main__")
-    save_token(home,token)
+    if token: save_token(home,token)
     print("Setup complete. GitHub sync and automatic update checks are enabled.")
     print("Type voidonline to open the library. Device trust and signing identity are configured inside the app.")
     return number
 
 if __name__=="__main__":
     try:
-        install(globals().get("BOOTSTRAP_TOKEN") or token_prompt())
+        install(globals().get("BOOTSTRAP_TOKEN",""))
         if globals().get("BOOTSTRAP_LAUNCH"):
             import sys
             command=Path.home()/"Documents/bin/voidonline"
@@ -155,7 +161,7 @@ if __name__=="__main__":
         print("This terminal cannot hide password input. Use the private release manual install instead.")
         raise SystemExit(1)
     except urllib.error.HTTPError as e:
-        print(f"GitHub refused the request ({e.code}). Check read-only Contents access to void-vault.")
+        print(f"GitHub refused the request ({e.code}). Check that void-vault is public or that your optional credential has read access.")
         raise SystemExit(1)
     except Exception as e:
         # Do not expose request URLs or credentials in tracebacks.

@@ -1,7 +1,7 @@
 // V0ID.ONLINE — local app library; credentials never enter browser storage.
 let voidLibrary = {apps:[],connected:false}, voidBusy = false, voidNote = "", voidSelection = null;
 let voidLastAttempt = 0;
-const voidRefreshInterval = 180000;
+const voidRefreshInterval = 180000, voidPublicRefreshInterval = 900000;
 async function voidCall(action, payload={}, background=false) {
   if (voidBusy) return false;
   voidBusy=true;
@@ -91,7 +91,7 @@ function voidDashboard(){
     ${!paired?`<button class="void-setup-cta" onclick="push({kind:'voidonboarding'})"><span><b>Finish device setup</b><small>Pair this iPhone and choose a signing identity.</small></span><span aria-hidden="true">›</span></button>`:""}
     <div class="void-toolbar"><button class="void-primary" onclick="push({kind:'addipa'})">+ Import IPA</button><button class="void-secondary" onclick="actShown('refresh_all')">Refresh apps</button></div>
     ${voidFeatured()}
-    <section class="void-section"><div class="void-section-heading"><div><h2>Your library</h2><p>${connected?"GitHub · "+voidTime(voidLibrary.syncedAt):"Connect to discover your private builds"}</p></div><button class="void-get" ${locked} onclick="${connected?"voidCall('sync')":"push({kind:'voidupdates'})"}">${voidBusy?"Syncing…":connected?"Sync":"Connect"}</button></div>
+    <section class="void-section"><div class="void-section-heading"><div><h2>Your library</h2><p>${connected?(voidLibrary.publicMode?"Public GitHub":"GitHub")+" · "+voidTime(voidLibrary.syncedAt):"Loading library…"}</p></div><button class="void-get" ${locked} onclick="${connected?"voidCall('sync')":"push({kind:'voidupdates'})"}">${voidBusy?"Syncing…":connected?"Sync":"Connect"}</button></div>
       <input id="voidSearch" type="search" autocomplete="off" placeholder="Search apps and builds" aria-label="Search library" oninput="voidSearch()">
       ${voidNote?`<p class="void-notice" role="status">${esc(voidNote)}</p>`:""}
       <div class="void-app-list">${ready.length?ready.map(voidRow).join(""):`<div class="void-empty">${connected?"No additional IPA sources yet.":"Your bundled and local apps are available now."}</div>`}</div>
@@ -112,8 +112,8 @@ VIEWS.voidonboarding=()=>pageHtml("Set up your iPhone",`
   <div class="void-panel"><h2>3. App library</h2><p>Discover GitHub builds and review each IPA before signing.</p><button class="void-primary" onclick="push({kind:'voidapps'})">Open library</button></div>`);
 VIEWS.voidarchive=()=>pageHtml("Choose an IPA",`<div class="void-panel"><h2>Multiple apps in this archive</h2><p>Choose which package to review.</p><select id="voidArchiveSelect" aria-label="IPA">${(voidSelection?.members||[]).map((m,i)=>`<option value="${i}">${esc(m)}</option>`).join("")}</select><button class="void-primary" onclick="voidChooseArchive()">Download &amp; review</button></div>`);
 VIEWS.voidupdates=()=>pageHtml("Settings",`
-  <div class="void-panel"><div class="void-setting-title"><h2>GitHub library</h2><span class="void-live"><i class="${voidLibrary.connected?"":"offline"}"></i>${voidLibrary.connected?"Connected":"Disconnected"}</span></div>
-  ${voidLibrary.connected?`<p>Private builds sync on launch and every three minutes while this view is active. Your credential is not displayed.</p><button onclick="voidCall('sync')">Sync now</button>${voidLibrary.autoUpdates?"":`<button onclick="voidCall('remember')">Enable launch updates</button>`}<button onclick="voidCall('disconnect')">Disconnect</button>`:`<p>Connect once with a read-only GitHub token. It is kept in the shell app's private data, not displayed on the library.</p><input id="voidUpdateToken" type="password" placeholder="GitHub access token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="void-primary" ${voidBusy?"disabled":""} onclick="voidEnableUpdates()">Connect &amp; enable updates</button>`}
+  <div class="void-panel"><div class="void-setting-title"><h2>GitHub library</h2><span class="void-live"><i class="${voidLibrary.connected?"":"offline"}"></i>${voidLibrary.privateConnected?"Private access":"Public access"}</span></div>
+  ${voidLibrary.privateConnected?`<p>Private builds sync on launch and every three minutes while this view is active. Your credential is not displayed.</p><button onclick="voidCall('sync')">Sync now</button><button onclick="voidCall('disconnect')">Disconnect private access</button>`:`<p>No account or token is needed for public releases. Public discovery checks on launch and every fifteen minutes while open. GitHub limits anonymous requests.</p><button onclick="voidCall('sync')">Sync now</button><details class="void-extra"><summary>Optional private repositories</summary><p>Only connect if you also want to access authorized private repositories or Actions archives.</p><input id="voidUpdateToken" type="password" placeholder="Optional read-only token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="void-primary" ${voidBusy?"disabled":""} onclick="voidEnableUpdates()">Connect private access</button></details>`}
   ${voidNote?`<p role="status">${esc(voidNote)}</p>`:""}</div>
   <div class="void-panel"><h2>Application updates</h2><p>Installed build ${esc(voidLibrary.build||"—")} · ${voidLibrary.autoUpdates?"Automatic checks enabled":"Not connected"}</p><p>Each fresh launch checks for a verified private release before opening. Close the current session and run <code>voidonline</code> to update.</p></div>
   <div class="void-panel"><h2>Device &amp; signing</h2><p>Pair locally, then choose a valid certificate or Apple developer identity.</p><button onclick="push({kind:'voidonboarding'})">Device setup</button></div>`);
@@ -121,7 +121,7 @@ async function voidInitial(){
   if(await voidCall("state",{},true) && voidLibrary.connected) await voidCall("sync",{},true);
 }
 function voidAutoRefresh(){
-  if(voidLibrary.connected && !voidBusy && !document.hidden && Date.now()-voidLastAttempt>=voidRefreshInterval && !document.activeElement?.matches("input,textarea,select")) voidCall("sync",{},true);
+  if(voidLibrary.connected && !voidBusy && !document.hidden && Date.now()-voidLastAttempt>=(voidLibrary.publicMode?voidPublicRefreshInterval:voidRefreshInterval) && !document.activeElement?.matches("input,textarea,select")) voidCall("sync",{},true);
 }
 setTimeout(voidInitial,700);
 setInterval(voidAutoRefresh,15000);

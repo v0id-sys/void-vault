@@ -61,7 +61,7 @@ class UpdateTest(unittest.TestCase):
                 self.assertEqual(u.check(home),"updated")
                 self.assertEqual(u.check(home),"current")
                 self.assertEqual(calls.call_count,3)
-            self.assertIn("checking private GitHub releases",out.getvalue())
+            self.assertIn("checking GitHub releases",out.getvalue())
             self.assertIn("updated to build 6",out.getvalue())
             self.assertNotIn("example-read-only-token",out.getvalue())
             self.assertEqual((home/"app/build-number").read_text(),"6")
@@ -77,14 +77,32 @@ class UpdateTest(unittest.TestCase):
                 fetch.assert_called_once()
                 download.assert_not_called()
             self.assertEqual((home/"app/build-number").read_text(),"5")
-    def test_no_saved_token_prints_action_without_network(self):
+    def test_no_saved_token_checks_public_releases(self):
         with tempfile.TemporaryDirectory() as d:
             home=self.make_home(d)
             (home/u.TOKEN_NAME).unlink()
-            with patch.object(u,"fetch_releases") as fetch,contextlib.redirect_stdout(io.StringIO()) as output:
-                self.assertEqual(u.check(home),"not_connected")
-                fetch.assert_not_called()
-                self.assertIn("Automatic updates",output.getvalue())
+            with patch.object(u,"fetch_releases",return_value=[]) as fetch,contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(u.check(home),"current")
+                self.assertEqual(fetch.call_args.args[0],"")
+                self.assertIn("checking GitHub releases",output.getvalue())
+
+    def test_public_update_downloads_without_authorization(self):
+        with tempfile.TemporaryDirectory() as d:
+            home=self.make_home(d)
+            (home/u.TOKEN_NAME).unlink()
+            z=home/"fixture.zip";self.zip(z,6)
+            data=z.read_bytes()
+            asset={"name":"V0ID.ONLINE.zip","state":"uploaded","size":len(data),"digest":"sha256:"+hashlib.sha256(data).hexdigest(),"id":42}
+            releases=[{"tag_name":"void-online-preview-6","assets":[asset]}]
+            class Opener:
+                def open(self,req,**kwargs):
+                    assert req.full_url=="https://github.com/v0id-sys/void-vault/releases/download/void-online-preview-6/V0ID.ONLINE.zip"
+                    assert req.get_header("Authorization") is None
+                    return io.BytesIO(data)
+            with patch.object(u,"fetch_releases",return_value=releases),patch.object(u,"running",return_value=False),patch.object(u.urllib.request,"build_opener",return_value=Opener()):
+                self.assertEqual(u.check(home),"updated")
+            self.assertFalse((home/u.TOKEN_NAME).exists())
+            self.assertEqual((home/"app/build-number").read_text(),"6")
     def test_bad_digest_keeps_old_build(self):
         with tempfile.TemporaryDirectory() as d:
             home=self.make_home(d)
@@ -99,3 +117,4 @@ class UpdateTest(unittest.TestCase):
         self.assertIn(">Automatic updates</button>",(base/"page/setup.js").read_text())
         self.assertIn('voidCall("enable_updates",{token})',(base/"page/store.js").read_text())
         self.assertIn("auto_update.fetch_releases(candidate.token)",(base/"private_library.py").read_text())
+

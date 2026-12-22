@@ -41,7 +41,7 @@ def status(v):
         featured["available"] = True
     except Exception:
         featured = {"id":"null-ios","name":"NULL","available":False}
-    return {**data, "featured": featured, "autoUpdates": bool(auto_update.read_token(state.home())), "build": auto_update.installed_number(Path(state.home()))}
+    return {**data, "featured": featured, "autoUpdates": isinstance(v, discovery.Library) or bool(auto_update.read_token(state.home())), "build": auto_update.installed_number(Path(state.home()))}
 
 def request(handler, req):
     """No token logging or external handoffs; optional local token saving only."""

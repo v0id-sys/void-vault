@@ -91,10 +91,9 @@ def running(home):
     except Exception: return False
 
 def github_request(token, opener, path, accept):
-    return opener.open(urllib.request.Request("https://api.github.com"+path,headers={
-        "Authorization":"Bearer "+token,"Accept":accept,
-        "User-Agent":"V0ID-ONLINE-Updater","X-GitHub-Api-Version":"2022-11-28"
-    }),timeout=12)
+    headers={"Accept":accept,"User-Agent":"V0ID-ONLINE-Updater","X-GitHub-Api-Version":"2022-11-28"}
+    if token: headers["Authorization"]="Bearer "+token
+    return opener.open(urllib.request.Request("https://api.github.com"+path,headers=headers),timeout=12)
 
 def fetch_releases(token, opener=None):
     """Verify read access to the private repository; never expose its token."""
@@ -118,10 +117,7 @@ def check(home):
     old=home/"app.old"
     if not current.exists() and old.exists(): old.rename(current)
     number=installed_number(home)
-    if not token:
-        print(f"V0ID.ONLINE build {number}: automatic updates not connected. Open Automatic updates and save your read-only GitHub token.")
-        return "not_connected"
-    print(f"V0ID.ONLINE build {number}: checking private GitHub releases…",flush=True)
+    print(f"V0ID.ONLINE build {number}: checking GitHub releases…",flush=True)
     opener=urllib.request.build_opener(SafeRedirect())
     archive=None
     stage=None
@@ -139,13 +135,19 @@ def check(home):
         print(f"V0ID.ONLINE: downloading build {new_number}…",flush=True)
         fd,p=tempfile.mkstemp(prefix="update-",suffix=".zip",dir=home);archive=Path(p)
         h=hashlib.sha256();count=0;end=time.monotonic()+45
-        with os.fdopen(fd,"wb") as out, github_request(token,opener,f"/repos/{REPO}/releases/assets/{asset['id']}","application/octet-stream") as r:
-            while True:
-                data=r.read(128*1024)
-                if not data: break
-                count+=len(data)
-                if count>asset["size"] or time.monotonic()>end: raise ValueError()
-                h.update(data);out.write(data)
+        with os.fdopen(fd,"wb") as out:
+            if token:
+                source=github_request(token,opener,f"/repos/{REPO}/releases/assets/{asset['id']}","application/octet-stream")
+            else:
+                url=f"https://github.com/{REPO}/releases/download/void-online-preview-{new_number}/V0ID.ONLINE.zip"
+                source=opener.open(urllib.request.Request(url,headers={"User-Agent":"V0ID-ONLINE-Updater"}),timeout=12)
+            with source as r:
+                while True:
+                    data=r.read(128*1024)
+                    if not data: break
+                    count+=len(data)
+                    if count>asset["size"] or time.monotonic()>end: raise ValueError()
+                    h.update(data);out.write(data)
         if count!=asset["size"] or "sha256:"+h.hexdigest()!=asset["digest"]: raise ValueError()
         # Each attempt has its own staging directory; only a short atomic code swap is serialized.
         stage=Path(tempfile.mkdtemp(prefix="update-stage-",dir=home))
@@ -180,7 +182,7 @@ def check(home):
         return "updated"
     except urllib.error.HTTPError as e:
         if e.code in (401,403,404):
-            print("V0ID.ONLINE: GitHub access failed. Check the saved token and repository access; opening installed build.")
+            print("V0ID.ONLINE: GitHub access failed. Check the repository visibility or optional private access; opening installed build.")
         else:
             print("V0ID.ONLINE: GitHub unavailable; opening installed build.")
         return "unavailable"
@@ -191,3 +193,4 @@ def check(home):
         if locked: lock.rmdir()
         if archive is not None and archive.exists():archive.unlink()
         if stage is not None: remove_tree(stage)
+

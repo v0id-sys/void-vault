@@ -1,12 +1,12 @@
 # V0ID.ONLINE
 
-Private iPhone app library, IPA signing, trusted device pairing, refresh and JIT preview for v0id-sys.
+iPhone app library, IPA signing, trusted device pairing, refresh and JIT preview for v0id-sys.
 
-**Start here:** [One-command installation](signer/INSTALL.md) · [Copy the shell command](signer/BOOTSTRAP-COMMAND.txt) · [Private releases](https://github.com/v0id-sys/void-vault/releases).
+**Start here:** [One-command installation](signer/INSTALL.md) · [Copy the shell command](signer/BOOTSTRAP-COMMAND.txt) · [Releases](https://github.com/v0id-sys/void-vault/releases).
 
-- One-command, verified private release installation over Wi-Fi or cellular in a-Shell mini. The one-time read-only credential is entered with terminal echo disabled and never appears on the library dashboard.
+- One-command verified public release installation over Wi-Fi or cellular, with no GitHub token. Optional read-only private access can be configured in Settings.
 - Original black/crimson, mobile-first app library, with featured NULL, search, local IPA imports, signing review and device settings.
-- Discovers authorized v0id-sys repositories, IPA release assets, tracked IPA files and Actions build archives. Checks at launch and every three minutes while foregrounded; archives are inspected on demand.
+- Discovers authorized v0id-sys repositories, IPA release assets, tracked IPA files and Actions build archives. Public discovery checks at launch and every fifteen minutes while foregrounded; optional private access provides authenticated Actions archive discovery.
 - Automatic application update checking at every fresh launch; keeps local pairing and signing settings.
 - Guided per-device pairing with support for importing your own existing trusted record over cellular. Fresh pairing still requires Wi-Fi with this engine. No shared pairing record, certificate or password is included.
 - Signing requires your own valid Apple developer identity or explicitly authorized certificate and matching profile. JIT is for compatible development-signed apps only.

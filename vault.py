@@ -68,8 +68,9 @@ class GitHub:
     def request(self, path, accept="application/vnd.github+json"):
         if not path.startswith("/") or path.startswith("//"):
             raise VaultError("Invalid repository path.")
-        req = Request(API + path, headers={"Accept": accept, "Authorization": "Bearer " + self.token,
-                                         "User-Agent": "V0ID-Vault/0.1", "X-GitHub-Api-Version": "2022-11-28"})
+        headers={"Accept":accept,"User-Agent":"V0ID-Vault/0.1","X-GitHub-Api-Version":"2022-11-28"}
+        if self.token: headers["Authorization"]="Bearer "+self.token
+        req=Request(API+path,headers=headers)
         try:
             return self.opener.open(req, timeout=90)
         except HTTPError as e:
@@ -468,3 +469,4 @@ def main():
 
 if __name__=="__main__":
     main()
+
