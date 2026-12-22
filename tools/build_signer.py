@@ -122,23 +122,22 @@ def build(upstream, out):
     source=re.sub(r"DEFAULT_CATALOG = \{.*?\n\}", "DEFAULT_CATALOG = "+repr(json.loads((ROOT/"catalog.json").read_text())),source,flags=re.S)
     (engine/"github_catalog.py").write_text(source)
     shutil.copyfile(ROOT/"signer/private_library.py",engine/"private_library.py")
-    for name in ("cellular_pairing.py","auto_update.py","discovery.py","shortcut.py","device_delete.py","null_release.py"):
+    for name in ("cellular_pairing.py","auto_update.py","discovery.py","shortcut.py","device_delete.py","null_release.py","null_bundle.py"):
         shutil.copyfile(ROOT/"signer"/name,engine/name)
-    # Pin actual owner-provided browser build within the code update.
+    # Build with a real Tor release when available. Never include the former relay IPA.
     featured=engine/"featured";featured.mkdir()
-    meta=json.loads((ROOT/"bundled/NULL.json").read_text())
-    ipa=ROOT/"bundled/NULL-unsigned.ipa"
-    raw=ipa.read_bytes()
-    if len(raw)!=meta["bytes"] or hashlib.sha256(raw).hexdigest()!=meta["sha256"]:
-        raise RuntimeError("Bundled NULL IPA failed checksum validation")
-    with zipfile.ZipFile(ipa) as z:
-        if z.testzip():raise RuntimeError("Bundled IPA is corrupt")
-        info=plistlib.loads(z.read("Payload/NULL.app/Info.plist"))
-        if info.get("CFBundleIdentifier")!=meta["bundle"]:raise RuntimeError("Bundle identity mismatch")
-        if (info.get("CFBundleShortVersionString"),info.get("CFBundleVersion")) != (meta["version"], meta["build"]):
-            raise RuntimeError("Bundled IPA version mismatch")
-    shutil.copyfile(ipa,featured/"NULL-unsigned.ipa")
-    shutil.copyfile(ROOT/"bundled/NULL.json",featured/"NULL.json")
+    import sys
+    sys.path.insert(0,str(ROOT))
+    from signer import null_bundle
+    from vault import inspect_ipa
+    seed=null_bundle.current([ROOT/"bundled"])
+    if seed:
+        meta,ipa=seed
+        if null_bundle.checksum(ipa)!=meta["sha256"]: raise RuntimeError("NULL checksum mismatch")
+        null_bundle.inspect(ipa,meta["tag"],inspect_ipa)
+        shutil.copyfile(ipa,featured/null_bundle.ASSET)
+        meta["file"]=null_bundle.ASSET
+        (featured/"NULL.json").write_text(json.dumps(meta)+"\n")
     (pack/"app"/"build-number").write_text(os.environ.get("GITHUB_RUN_NUMBER","0")+"\n")
     shutil.copyfile(ROOT/"signer/loopback.yaml",engine/"void-loopback.yaml")
     for name in ("install.py","voidonline","bootstrap.py","BOOTSTRAP-COMMAND.txt"):

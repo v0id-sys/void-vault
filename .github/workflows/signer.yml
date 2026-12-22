@@ -3,32 +3,49 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+concurrency:
+  group: vault-release
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.nullipa.outputs.build }}
+      tor_tag: ${{ steps.nullipa.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - name: Resolve current Tor release
+        id: nullipa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/prepare_null.py
+      - if: steps.nullipa.outputs.build == 'yes'
+        uses: actions/checkout@v4
         with:
           repository: barismd/BariStore
           ref: 2d7c10062bd03201439ece5b0ff2d84882d84435
           path: upstream
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - if: steps.nullipa.outputs.build == 'yes'
+        uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Install signing engine test dependencies
+      - if: steps.nullipa.outputs.build == 'yes'
+        name: Install signing engine test dependencies
         run: |
           python -m pip install --only-binary=:all: "cryptography>=44,<51" "Pillow>=11,<13"
-      - name: Run local catalog tests
+      - if: steps.nullipa.outputs.build == 'yes'
+        name: Run local catalog tests
         run: |
           python -m unittest -v test_vault.py
-          python -m unittest discover -s relay -p 'test_*.py' -v
-      - name: Assemble pinned, isolated signer
+      - if: steps.nullipa.outputs.build == 'yes'
+        name: Assemble pinned, isolated signer
         run: |
           test "$(git -C upstream rev-parse HEAD)" = 2d7c10062bd03201439ece5b0ff2d84882d84435
           python tools/build_signer.py upstream dist
@@ -37,7 +54,8 @@ jobs:
           python tools/check_layout.py
           python -m unittest discover -s signer -p 'test_*.py' -v
           (cd dist && sha256sum V0ID.ONLINE.zip v0id-update.zip > SHA256SUMS.txt)
-      - uses: actions/upload-artifact@v4
+      - if: steps.nullipa.outputs.build == 'yes'
+        uses: actions/upload-artifact@v4
         with:
           name: V0ID-ONLINE
           path: |
@@ -49,6 +67,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: build
+    if: needs.build.outputs.publish == 'yes'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -61,7 +80,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NULL_TAG: ${{ needs.build.outputs.tor_tag }}
           TAG: void-online-preview-${{ github.run_number }}
         run: |
-          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "Home now shows only signer tools and NULL, with the repository list moved to Settings. My Apps deletion uses the signed bundle ID on the paired device without a separate app lookup. Local entries are removed only after iOS confirms completion. Get latest build checks GitHub for the newest published NULL iOS release, downloads it as a cancellable task and verifies its size, SHA-256 and bundle before signing review. Read signer/INSTALL.md for the verified shell command. Includes automatic GitHub IPA discovery, public build updates, per-device trusted pairing workflow, and bundled NULL. Manual install: v0id-update.zip. Physical iPhone validation pending."
-
+          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "[NULL $NULL_TAG] Vault automatically refreshes the latest verified Tor IPA on launch and while open. Install NULL opens signing review. No legacy relay IPA or version picker. A pending release will download when available. Device testing pending."

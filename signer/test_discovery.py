@@ -1,3 +1,4 @@
+from ipa_fixture import fixture
 import hashlib, io, pathlib, sys, tempfile, unittest, zipfile
 from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path("dist/V0ID.ONLINE/app")))
@@ -33,7 +34,7 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(before["id"],after["id"])
         self.assertNotEqual(before["latest"]["id"],after["latest"]["id"])
     def test_repo_blob_integrity(self):
-        content=pathlib.Path("bundled/NULL-unsigned.ipa").read_bytes()
+        content=fixture()
         sha=hashlib.sha1(f"blob {len(content)}\0".encode()+content).hexdigest()
         app={"source":"blob","repo":"v0id-sys/NEW","package":"demo.ipa","latest":{"id":sha,"bytes":len(content)}}
         fake=type("GH",(),{"request":lambda *args:io.BytesIO(content)})()
@@ -45,7 +46,7 @@ class DiscoveryTest(unittest.TestCase):
             app["latest"]["id"]="0"*40
             with self.assertRaises(g.VaultError):d.download(fake,app,root/"outer.zip",root/"wrong.ipa")
     def test_multi_ipa_selection(self):
-        content=pathlib.Path("bundled/NULL-unsigned.ipa").read_bytes()
+        content=fixture()
         def download(repo,asset,path):
             with zipfile.ZipFile(path,"w") as z:
                 z.writestr("a.ipa",content);z.writestr("folder/b.ipa",content);z.writestr("../unsafe.ipa",content)
@@ -71,7 +72,7 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(rows[0]["latest"]["tag"],"release-1")
 
     def test_public_release_digest(self):
-        content=pathlib.Path("bundled/NULL-unsigned.ipa").read_bytes()
+        content=fixture()
         class Opener:
             def open(self,req,**kwargs):
                 assert req.get_header("Authorization") is None

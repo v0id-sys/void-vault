@@ -34,14 +34,6 @@ function voidChooseArchive(){
   const i=Number(document.getElementById("voidArchiveSelect")?.value);
   if(voidSelection && Number.isInteger(i) && voidSelection.members[i])voidCall("download",{id:voidSelection.id,member:voidSelection.members[i]});
 }
-function voidInstallNull(){
-  if(!S?.setup?.paired){push({kind:"voidonboarding"});return;}
-  if(!S.setup.signed_in && !S.setup.enterprise?.length){
-    ask({title:"Signing identity required",message:"Use your own Apple developer account or an authorized signing certificate and matching provisioning profile.",ok:"Import certificate",run:()=>push({kind:"enterprise"})});
-    return;
-  }
-  voidCall("featured_install",{id:"null-ios"}).then(ok=>{if(!ok) toast(voidNote||"Unable to open the bundled IPA.",true);});
-}
 function voidSearch(){
   const query=(document.getElementById("voidSearch")?.value||"").trim().toLowerCase();
   let count=0;
@@ -60,22 +52,22 @@ function voidTime(value){
   if(!value)return "Not synced yet";
   return new Date(value*1000).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
 }
-async function voidLatestNull(){
-  if(S?.task && !S.task.done) return;
+async function voidInstallNull(){
+  if(voidLibrary.featured?.updating || (S?.task && !S.task.done)) return;
   const result=await act("ipa_fetch",{source:"null_latest"});
   if(!result.ok) toast(result.message,true);
 }
 function voidFeatured(){
-  const f=voidLibrary.featured||{name:"NULL",version:"",available:false};
-  const locked=S?.task&&!S.task.done?"disabled":"";
+  const f=voidLibrary.featured||{};
+  const locked=f.updating || (S?.task&&!S.task.done);
+  const version=f.available?"Version "+esc(f.version)+" · Build "+esc(f.build):"Tor browser for iPhone";
+  const summary=f.updating?"Checking and updating NULL…":f.notice?esc(f.notice):
+      voidLibrary.paused?"Auto-updates paused. Install checks GitHub.":f.available?"Tor only · Updated automatically":"Waiting for a verified Tor build.";
   return `<section class="void-feature">
-    <div class="void-feature-meta"><span>NULL BROWSER</span><span class="void-live"><i></i> GitHub</span></div>
-    <div class="void-feature-main"><div class="void-null-icon">N<span>.</span></div><div><h2>NULL</h2><p>Private browser</p></div></div>
-    <p class="void-feature-copy">Check GitHub for the newest iOS release and verify the IPA before signing.</p>
-    <div class="void-actions">
-      <button class="void-primary" ${locked} onclick="voidLatestNull()">Get latest build</button>
-      <button class="void-secondary" ${locked||voidBusy||!f.available?"disabled":""} onclick="voidInstallNull()">Use bundled IPA${f.version?" · "+esc(f.version):""}</button>
-    </div></section>`;
+    <div class="void-feature-meta"><span>NULL BROWSER</span><span class="void-live"><i class="${f.available&&!f.notice?"":"offline"}"></i> Tor</span></div>
+    <div class="void-feature-main"><div class="void-null-icon">N<span>.</span></div><div><h2>NULL</h2><p>${version}</p></div></div>
+    <p class="void-feature-copy" role="status">${summary}</p>
+    <div class="void-actions"><button class="void-primary" ${locked?"disabled":""} onclick="voidInstallNull()">${f.updating?"Updating…":"Install NULL"}</button></div></section>`;
 }
 function voidRow(a){
   const latest=a.latest,saved=a.downloaded,update=latest&&saved&&latest.id!==saved.artifactId,archive=a.source==="archive",locked=voidBusy?"disabled":"";
@@ -118,7 +110,7 @@ VIEWS.voidonboarding=()=>pageHtml("Set up your device",`
   <div class="void-panel"><h2>1. Device pairing</h2><p>For mobile data, reuse your own verified pairing or import your own pairing file. A new trust record requires the Wi-Fi pairing flow with this engine.</p><button class="void-primary" onclick="push({kind:'voidcellular'})">Use cellular setup</button><button onclick="addClashMiProfile()">Add loopback profile</button>
   <button onclick="startPairing()">Start new Wi-Fi pairing</button></div>
   <div class="void-panel"><h2>2. Signing identity</h2><p>Use an authorized certificate and matching provisioning profile, or your own Apple developer account in the device setup.</p><button onclick="push({kind:'enterprise'})">Import certificate</button></div>
-  <div class="void-panel"><h2>3. Sign an app</h2><p>Import an IPA or get the latest NULL release.</p><button class="void-primary" onclick="push({kind:'voidapps'})">Open signer</button></div>`);
+  <div class="void-panel"><h2>3. Sign an app</h2><p>Import an IPA or install NULL from Home.</p><button class="void-primary" onclick="push({kind:'voidapps'})">Open signer</button></div>`);
 VIEWS.voidarchive=()=>pageHtml("Choose an IPA",`<div class="void-panel"><h2>Multiple apps in this archive</h2><p>Choose which package to review.</p><select id="voidArchiveSelect" aria-label="IPA">${(voidSelection?.members||[]).map((m,i)=>`<option value="${i}">${esc(m)}</option>`).join("")}</select><button class="void-primary" onclick="voidChooseArchive()">Download &amp; review</button></div>`);
 VIEWS.voidupdates=()=>pageHtml("Settings",`
   <div class="void-panel"><div class="void-setting-title"><h2>GitHub</h2><span class="void-live"><i class="${voidLibrary.connected?"":"offline"}"></i>${voidLibrary.privateConnected?"Private access":"Public access"}</span></div>
@@ -129,7 +121,18 @@ VIEWS.voidupdates=()=>pageHtml("Settings",`
   <p>${voidLibrary.paused?"Only manual GitHub requests are enabled. Resume checks and relaunch to update.":"Each fresh launch checks GitHub for a verified release. Pausing also stops automatic library sync. Manual sync remains available."}</p>
   <button ${voidBusy?"disabled":""} onclick="voidCall('set_pause',{paused:${!voidLibrary.paused}})">${voidLibrary.paused?"Resume":"Pause"} automatic checks</button></div>
   <div class="void-panel"><h2>Device &amp; signing</h2><p>Pair locally, then choose a valid certificate or Apple developer identity.</p><button onclick="push({kind:'voidonboarding'})">Device setup</button></div>`);
+let voidNullAttempt=0;
+async function voidRefreshTor(){
+  if(voidBusy || document.hidden || voidLibrary.paused) return;
+  if(voidLibrary.featured?.updating){
+    await voidCall("state",{},true);
+  }else if(Date.now()-voidNullAttempt>=300000){
+    voidNullAttempt=Date.now();
+    await voidCall("null_sync",{},true);
+  }
+}
 async function voidInitial(){
+  await voidRefreshTor();
   if(await voidCall("state",{},true) && voidLibrary.connected && !voidLibrary.paused && !document.hidden) await voidCall("sync",{automatic:true},true);
 }
 function voidAutoRefresh(){
@@ -137,6 +140,8 @@ function voidAutoRefresh(){
 }
 setTimeout(voidInitial,700);
 setInterval(voidAutoRefresh,15000);
+setInterval(voidRefreshTor,3000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)voidRefreshTor()});
 document.addEventListener("visibilitychange",voidAutoRefresh);
 
 document.addEventListener("visibilitychange",()=>{

@@ -14,4 +14,4 @@ dist/
 __pycache__/
 
 .incoming/
-!bundled/NULL-unsigned.ipa
+bundled/

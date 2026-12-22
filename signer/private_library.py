@@ -20,25 +20,29 @@ def library():
         _library = discovery.Library(root, files)
     return _library
 
-FEATURED_DIR = Path(__file__).resolve().parent / "featured"
-
 def featured_record():
-    rec = json.loads((FEATURED_DIR/"NULL.json").read_text())
-    if rec.get("file") != "NULL-unsigned.ipa" or rec.get("bundle") != "personal.nullbrowser.app":
-        raise github.VaultError("Bundled browser metadata is invalid.")
-    source = FEATURED_DIR/rec["file"]
-    if source.is_symlink() or not source.is_file():
-        raise github.VaultError("Bundled browser package is missing.")
-    return rec, source
+    from . import null_release
+    saved=null_release.current()
+    if not saved: raise github.VaultError("Waiting for the first NULL Tor release.")
+    return saved
+
+def null_source(a):
+    name=str(a.get("package") or a.get("file") or a.get("name") or "").lower()
+    return (a.get("id")=="null-ios" or a.get("bundle")=="personal.nullbrowser.app" or
+            (a.get("repo")=="v0id-sys/null-browser" and a.get("platform")!="Windows") or
+            (a.get("repo")=="v0id-sys/void-vault" and "null" in name and name.endswith(".ipa")))
 
 def status(v):
+    from . import null_release
     data = v.all()
+    data["apps"]=[a for a in data.get("apps",[]) if not null_source(a)]
     try:
         rec, _ = featured_record()
         featured = {k:rec[k] for k in ("id","name","description","version","build","minimumOS","bytes")}
         featured["available"] = True
     except Exception:
         featured = {"id":"null-ios","name":"NULL","available":False}
+    featured.update(null_release.status())
     paused = auto_update.paused(state.home())
     return {**data, "featured": featured, "paused": paused,
             "autoUpdates": not paused and (isinstance(v, discovery.Library) or bool(v.token)),
@@ -60,6 +64,10 @@ def request(handler, req):
                 v.set_token(saved)
                 clear_token = True
         action = req.get("action")
+        if action == "null_sync":
+            from . import null_release
+            null_release.start()
+            return {"ok": True, **status(v)}
         if action == "state":
             return {"ok": True, **status(v)}
         if action == "set_pause":
@@ -115,15 +123,13 @@ def request(handler, req):
             if not (req.get("automatic") is True and auto_update.paused(state.home())):
                 v.sync()
         elif action == "featured_install":
-            if req.get("id") != "null-ios":
-                raise github.VaultError("Unknown featured app.")
-            rec, source = featured_record()
-            github.inspect_ipa(source, rec["bundle"])
-            return stage_source(handler, v, rec, source)
+            raise github.VaultError("Use Install NULL on Home to verify the current Tor build.")
         elif action == "download":
             aid = req.get("id")
             if not isinstance(aid, str) or not github.ID_RE.fullmatch(aid):
                 raise github.VaultError("Invalid application.")
+            if any(a.get("id")==aid and null_source(a) for a in v.all().get("apps",[])):
+                raise github.VaultError("Use Install NULL on Home.")
             member = req.get("member")
             if member is not None and (not isinstance(member, str) or len(member) > 240):
                 raise github.VaultError("Invalid archive member.")
@@ -158,6 +164,7 @@ def request(handler, req):
         _guard.release()
 
 def stage(handler, v, rec):
+    if null_source(rec): raise github.VaultError("Use Install NULL on Home.")
     name = rec["file"]
     if not isinstance(name, str) or Path(name).name != name or not name.endswith(".ipa"):
         raise github.VaultError("Invalid local package name.")

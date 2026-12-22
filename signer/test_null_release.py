@@ -13,13 +13,15 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 sys.path.insert(0, str(Path("dist/V0ID.ONLINE/app")))
 from baristore import app, null_release as n, web
+from ipa_fixture import fixture
 
 
 class NullDownloads(unittest.TestCase):
     def setUp(self):
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch.dict(os.environ, BARISTORE_HOME=str(self.home)))
-        self.data = Path("bundled/NULL-unsigned.ipa").read_bytes()
+        self.data = fixture("7","0.3.2",False)
+        self.enterContext(patch.object(n,"SEED",self.home/"noseed"))
         self.asset = {"name": n.ASSET, "size": len(self.data), "state": "uploaded",
                       "digest": "sha256:" + hashlib.sha256(self.data).hexdigest()}
         self.release = {"tag_name": "null-ios-build-10-2", "assets": [
@@ -104,3 +106,46 @@ class NullDownloads(unittest.TestCase):
         url = self.gh.opener.open.call_args.args[0].full_url
         self.assertTrue(url.endswith("/null-ios-build-10-2/NULL-unsigned.ipa"))
         self.assertFalse(list((self.home/"ipas").glob("*.partial")))
+
+    def test_automatic_sync_does_not_stage_or_redownload(self):
+        n.start()
+        deadline=time.monotonic()+4
+        while n.status()["updating"] and time.monotonic()<deadline: time.sleep(0.02)
+        self.assertEqual(n.status()["notice"],"")
+        self.assertEqual(n.current()[1].read_bytes(),self.data)
+        self.assertIsNone(self.app.i["added"])
+        n.fetch(self.app)
+        self.assertEqual(self.gh.opener.open.call_count,1)
+        self.assertEqual(Path(self.app.i["added"]["path"]).read_bytes(),self.data)
+
+    def test_legacy_and_corrupt_releases_never_replace_current(self):
+        initial=n.refresh()
+        self.gh.json.return_value=[dict(self.release,tag_name="null-ios-build-11-1")]
+        self.gh.opener.open.return_value=io.BytesIO(self.data)
+        with self.assertRaisesRegex(n.null_bundle.Invalid,"Tor build"): n.refresh()
+        self.assertEqual(n.current(),initial)
+        self.gh.opener.open.return_value=io.BytesIO(b"partial")
+        with self.assertRaisesRegex(n.null_bundle.Invalid,"checksum"): n.refresh()
+        self.assertEqual(n.current(),initial)
+        self.assertFalse(list(n.root().glob("*.partial")))
+        self.gh.json.return_value=[dict(self.release,tag_name="null-ios-build-6-1")]
+        with self.assertRaises(n.null_bundle.Invalid): n.refresh()
+
+    def test_new_tor_release_survives_older_seed(self):
+        old=n.refresh()
+        fresh=fixture()
+        self.gh.json.return_value=[dict(self.release,tag_name="null-ios-build-11-1",
+            assets=[dict(self.asset,size=len(fresh),digest="sha256:"+hashlib.sha256(fresh).hexdigest())])]
+        self.gh.opener.open.return_value=io.BytesIO(fresh)
+        with patch.object(n,"root",return_value=self.home/"new"),patch.object(n,"SEED",old[1].parent):
+            rec,path=n.refresh()
+            self.assertEqual(path.read_bytes(),fresh)
+            self.assertEqual(n.current()[0]["tag"],"null-ios-build-11-1")
+            self.assertEqual(rec["version"],"0.3.3")
+            self.gh.json.return_value=[self.release]
+            with self.assertRaisesRegex(n.null_bundle.Invalid,"Downgrade"): n.refresh()
+
+    def test_paused_update_never_fetches(self):
+        (self.home/n.auto_update.PAUSE_NAME).write_text("1")
+        n.start()
+        self.factory.assert_not_called()
