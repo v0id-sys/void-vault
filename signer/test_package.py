@@ -21,8 +21,8 @@ class PackageTest(unittest.TestCase):
             self.assertTrue(p["PayloadContent"][0]["IsRemovable"])
     def test_local_catalog_safety(self):
         # Import only the catalogue backend, no Apple/device credentials or services.
-        sys.path.insert(0,str(DIST/"V0ID.ONLINE/app/baristore"))
-        import github_catalog as g
+        sys.path.insert(0,str(DIST/"V0ID.ONLINE/app"))
+        from baristore import github_catalog as g
         self.assertEqual(len(g.validate_catalog(g.DEFAULT_CATALOG)),5)
         with tempfile.TemporaryDirectory() as tmp:
             root=pathlib.Path(tmp)

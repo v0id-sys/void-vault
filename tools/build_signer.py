@@ -70,6 +70,8 @@ def build(upstream, out):
     p=engine/"page"/"store.js";p.write_text(p.read_text()+"\n"+(ROOT/"signer/private_library.js").read_text())
     p=engine/"page"/"base.css";p.write_text(p.read_text()+"\n"+(ROOT/"signer/private_library.css").read_text())
     # Brand visible copy; preserve legal notices, protocol constants and internal module names in Python.
+    if (engine/"page"/"nav.js").is_file():
+        replace(engine/"page"/"nav.js", 'featured: t("Featured")', 'featured: "Library"')
     for p in (engine/"page").iterdir():
         if p.suffix in (".js",".html"):
             s=p.read_text().replace("BariStore","V0ID.ONLINE")
