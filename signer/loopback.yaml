@@ -1,0 +1,11 @@
+# V0ID.ONLINE local development loopback, not an anonymity VPN.
+mode: rule
+proxies: []
+rules:
+  - MATCH,DIRECT
+tun:
+  enable: true
+  stack: gvisor
+  auto-route: true
+  loopback-address:
+    - 10.7.0.1

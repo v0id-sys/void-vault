@@ -1,0 +1,63 @@
+name: Build private V0ID.ONLINE signer
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'signer/**'
+      - 'tools/build_signer.py'
+      - 'catalog.json'
+      - '.github/workflows/signer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: barismd/BariStore
+          ref: 2d7c10062bd03201439ece5b0ff2d84882d84435
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run local catalog tests
+        run: python -m unittest -v test_vault.py
+      - name: Assemble pinned, isolated signer
+        run: |
+          test "$(git -C upstream rev-parse HEAD)" = 2d7c10062bd03201439ece5b0ff2d84882d84435
+          python tools/build_signer.py upstream dist
+          node --check dist/V0ID.ONLINE/app/baristore/page/store.js
+          node --check dist/V0ID.ONLINE/app/baristore/page/setup.js
+          python -m unittest discover -s signer -p 'test_*.py' -v
+          (cd dist && sha256sum V0ID.ONLINE.zip > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V0ID-ONLINE
+          path: |
+            dist/V0ID.ONLINE.zip
+            dist/SHA256SUMS.txt
+          retention-days: 30
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: V0ID-ONLINE
+          path: dist
+      - name: Publish private release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: void-online-preview-${{ github.run_number }}
+        run: |
+          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "Independent local signer package for a-Shell mini; pinned MIT engine, private GitHub library, pairing and JIT. Real iPhone validation pending. Download ZIP and read INSTALL.md."

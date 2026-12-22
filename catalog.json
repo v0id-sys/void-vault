@@ -21,6 +21,39 @@
       "branch": "main",
       "artifact": "NULL-Windows-x64",
       "package": "NULL.exe"
+    },
+    {
+      "id": "v0id-sign-rust",
+      "name": "V0ID Sign Rust",
+      "description": "Your Rust iOS signer build.",
+      "platform": "iOS",
+      "repo": "v0id-sys/ipaios",
+      "branch": "v0id-rust",
+      "artifact": "v0id-sign-rust-ipa",
+      "package": "v0id-sign-rust.ipa",
+      "bundle": "dev.v0id.sign.rust"
+    },
+    {
+      "id": "v0id-sign-quill",
+      "name": "V0ID Sign",
+      "description": "Your existing iOS signing app build.",
+      "platform": "iOS",
+      "repo": "v0id-sys/Quill",
+      "branch": "v0id-sign",
+      "artifact": "v0id-sign-ipa",
+      "package": "v0id-sign.ipa",
+      "bundle": "dev.madebynuz.dev.feather"
+    },
+    {
+      "id": "v0id-ios",
+      "name": "V0ID",
+      "description": "Your iOS app project build.",
+      "platform": "iOS",
+      "repo": "v0id-sys/ipaios",
+      "branch": "main",
+      "artifact": "v0id-ipa",
+      "package": "v0id.ipa",
+      "bundle": "dev.v0id.comingsoon"
     }
   ]
 }

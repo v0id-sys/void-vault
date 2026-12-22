@@ -9,3 +9,6 @@ __pycache__/
 .venv/
 dist/
 vault-data/
+.upstream-smoke/
+dist/
+__pycache__/
