@@ -89,7 +89,7 @@ def build(upstream, out):
     replace(p, 'Join <b>Wi-Fi</b> and connect a <b>loopback VPN</b>. BariStore continues by itself.', 'For new pairing, join Wi-Fi. On mobile data, use an existing trusted pairing below.')
     replace(p, '<button class="textbtn" onclick="openSwitchIn()">${t("Switching from another version?")}</button>', '<button class="btn" onclick="push({kind:\'voidcellular\'})">Continue with cellular</button>')
     page=p.read_text()
-    page=page.replace('>Continue with cellular</button>', '>Continue with cellular</button><button class="textbtn" onclick="push({kind:&quot;voidapps&quot;})">Browse your apps</button><button class="textbtn" onclick="push({kind:&quot;voidupdates&quot;})">Automatic updates</button>')
+    page=page.replace('>Continue with cellular</button>', '>Continue with cellular</button><button class="textbtn" onclick="push({kind:&quot;voidapps&quot;})">Open signer</button><button class="textbtn" onclick="push({kind:&quot;voidupdates&quot;})">Automatic updates</button>')
     page=page.replace('t("Wi-Fi and a loopback VPN")', 't("Connect your iPhone")')
     p.write_text(page+"\n"+(ROOT/"signer/cellular_pairing.js").read_text())
     replace(p,'id="entpass" type="text"','id="entpass" type="password"')
@@ -110,7 +110,7 @@ def build(upstream, out):
     apply_privacy(engine, replace)
     # Brand visible copy; preserve legal notices, protocol constants and internal module names in Python.
     if (engine/"page"/"nav.js").is_file():
-        replace(engine/"page"/"nav.js", 'featured: t("Featured")', 'featured: "Library"')
+        replace(engine/"page"/"nav.js", 'featured: t("Featured")', 'featured: "Home"')
     for p in (engine/"page").iterdir():
         if p.suffix in (".js",".html"):
             s=p.read_text().replace("BariStore","V0ID.ONLINE")

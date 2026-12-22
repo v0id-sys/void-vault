@@ -23,6 +23,7 @@ for width, height, top, side in [(430,932,59,0),(375,812,44,0),(320,568,20,0),(9
     """+ js + """
     const root=document.querySelector('.pc');
     root.innerHTML=VIEWS.home_featured();
+    if(root.querySelector('.void-app-list,#voidSearch,.void-section') || !root.querySelector('.void-feature .void-primary')) throw Error("Unexpected signer home controls");
     const rect=root.querySelector('.void-head h1').getBoundingClientRect();
     const clipped=[...document.querySelectorAll('.void-head,.void-head *,.void-overview div,.void-overview strong,.void-dash,.pc')]
       .filter(el=>el.clientWidth>0 && el.scrollWidth>el.clientWidth+1);

@@ -40,7 +40,7 @@ function voidInstallNull(){
     ask({title:"Signing identity required",message:"Use your own Apple developer account or an authorized signing certificate and matching provisioning profile.",ok:"Import certificate",run:()=>push({kind:"enterprise"})});
     return;
   }
-  voidCall("featured_install",{id:"null-ios"});
+  voidCall("featured_install",{id:"null-ios"}).then(ok=>{if(!ok) toast(voidNote||"Unable to open the bundled IPA.",true);});
 }
 function voidSearch(){
   const query=(document.getElementById("voidSearch")?.value||"").trim().toLowerCase();
@@ -86,16 +86,24 @@ function voidRow(a){
   return `<article class="void-app-row"><div class="void-app-icon ${archive?"void-archive-icon":""}">${esc(String(title||"?").slice(0,1).toUpperCase())}</div><div class="void-row-copy"><h3>${esc(title||"Untitled")}</h3><p>${esc(meta)}</p><span class="${update?"void-update-label":"void-row-status"}">${esc(state)}</span></div><div class="void-row-actions">${button}${saved&&a.platform!=="Windows"?`<button class="void-text" ${locked} data-id="${esc(a.id)}" onclick="voidDownload(this,'stage')">Review</button>`:""}</div></article>`;
 }
 function voidDashboard(nested=false){
-  const apps=(voidLibrary.apps||[]).filter(a=>a.id!=="null-ios");
-  const ready=apps.filter(a=>a.platform==="iOS"||a.likelyIPA),archives=apps.filter(a=>a.source==="archive"&&!a.likelyIPA),desktop=apps.filter(a=>a.platform==="Windows");
-  const connected=voidLibrary.connected,paired=!!S?.setup?.paired,locked=voidBusy?"disabled":"";
+  const paired=!!S?.setup?.paired;
   return `<section class="void-dash ${nested?"void-nested":"void-root"}">
-    <header class="void-head"><img src="icon.png" alt=""><div><h1>v0id<span>.online</span></h1><p>App library</p></div><button class="void-settings" aria-label="Settings" onclick="push({kind:'voidupdates'})">⚙</button></header>
-    <div class="void-overview"><div><span class="void-kicker">DEVICE</span><strong class="void-live"><i class="${paired?"":"offline"}"></i>${paired?"Paired":"Setup required"}</strong></div><div><span class="void-kicker">LIBRARY</span><strong>${connected?ready.length+" builds":"Local"}</strong></div><div><span class="void-kicker">VERSION</span><strong>${esc(voidLibrary.build||"—")}</strong></div></div>
+    <header class="void-head"><img src="icon.png" alt=""><div><h1>v0id<span>.online</span></h1><p>IPA signer</p></div><button class="void-settings" aria-label="Settings" onclick="push({kind:'voidupdates'})">⚙</button></header>
+    <div class="void-overview"><div><span class="void-kicker">DEVICE</span><strong class="void-live"><i class="${paired?"":"offline"}"></i>${paired?"Paired":"Setup required"}</strong></div><div><span class="void-kicker">MY APPS</span><strong>${(S?.installed||[]).length}</strong></div><div><span class="void-kicker">VERSION</span><strong>${esc(voidLibrary.build||"—")}</strong></div></div>
     ${!paired?`<button class="void-setup-cta" onclick="push({kind:'voidonboarding'})"><span><b>Finish device setup</b><small>Pair this device and choose a signing identity.</small></span><span aria-hidden="true">›</span></button>`:""}
     <div class="void-toolbar"><button class="void-primary" onclick="push({kind:'addipa'})">+ Import IPA</button><button class="void-secondary" onclick="actShown('refresh_all')">Refresh apps</button></div>
     ${voidFeatured()}
-    <section class="void-section"><div class="void-section-heading"><div><h2>Your library</h2><p>${connected?(voidLibrary.publicMode?"Public GitHub":"GitHub")+" · "+voidTime(voidLibrary.syncedAt):"Loading library…"}</p></div><button class="void-get" ${locked} onclick="${connected?"voidCall('sync')":"push({kind:'voidupdates'})"}">${voidBusy?"Syncing…":connected?"Sync":"Connect"}</button></div>
+    <footer class="void-footer"><button class="void-text" onclick="actShown('add_home',{app:''})">Add to Home Screen</button><button class="void-text" onclick="push({kind:'voidupdates'})">Settings</button></footer>
+  </section>`;
+}
+VIEWS.home_featured=()=>voidDashboard();
+VIEWS.voidapps=()=>pageHtml("Signer",voidDashboard(true));
+VIEWS.voidbuilds=()=>{
+  const apps=(voidLibrary.apps||[]).filter(a=>a.id!=="null-ios");
+  const ready=apps.filter(a=>a.platform==="iOS"||a.likelyIPA),archives=apps.filter(a=>a.source==="archive"&&!a.likelyIPA),desktop=apps.filter(a=>a.platform==="Windows");
+  const connected=voidLibrary.connected,locked=voidBusy?"disabled":"";
+  return pageHtml("Builds",`<div class="void-dash void-nested">
+    <section class="void-section"><div class="void-section-heading"><div><h2>GitHub builds</h2><p>${connected?(voidLibrary.publicMode?"Public GitHub":"GitHub")+" · "+voidTime(voidLibrary.syncedAt):"Loading library…"}</p></div><button class="void-get" ${locked} onclick="${connected?"voidCall('sync')":"push({kind:'voidupdates'})"}">${voidBusy?"Syncing…":connected?"Sync":"Connect"}</button></div>
       <input id="voidSearch" type="search" autocomplete="off" placeholder="Search apps and builds" aria-label="Search library" oninput="voidSearch()">
       ${voidNote?`<p class="void-notice" role="status">${esc(voidNote)}</p>`:""}
       <div class="void-app-list">${ready.length?ready.map(voidRow).join(""):`<div class="void-empty">${connected?"No additional IPA sources yet.":"Your bundled and local apps are available now."}</div>`}</div>
@@ -103,20 +111,18 @@ function voidDashboard(nested=false){
       ${desktop.length?`<details class="void-extra"><summary>Desktop builds · ${desktop.length}</summary><div class="void-app-list">${desktop.map(voidRow).join("")}</div></details>`:""}
       <p id="voidNoResults" hidden class="void-empty">No matching builds.</p>
     </section>
-    <footer class="void-footer"><button class="void-text" onclick="actShown('add_home',{app:''})">Add to Home Screen</button><button class="void-text" onclick="push({kind:'voidupdates'})">Settings</button></footer>
-  </section>`;
-}
-VIEWS.home_featured=()=>voidDashboard();
-VIEWS.voidapps=()=>pageHtml("Library",voidDashboard(true));
+  </div>`);
+};
 VIEWS.voidonboarding=()=>pageHtml("Set up your device",`
   <div class="void-panel"><h2>Your device, your trust</h2><p>Each device needs its own verified pairing record. No shared pairing keys are included.</p></div>
   <div class="void-panel"><h2>1. Device pairing</h2><p>For mobile data, reuse your own verified pairing or import your own pairing file. A new trust record requires the Wi-Fi pairing flow with this engine.</p><button class="void-primary" onclick="push({kind:'voidcellular'})">Use cellular setup</button><button onclick="addClashMiProfile()">Add loopback profile</button>
   <button onclick="startPairing()">Start new Wi-Fi pairing</button></div>
   <div class="void-panel"><h2>2. Signing identity</h2><p>Use an authorized certificate and matching provisioning profile, or your own Apple developer account in the device setup.</p><button onclick="push({kind:'enterprise'})">Import certificate</button></div>
-  <div class="void-panel"><h2>3. App library</h2><p>Discover GitHub builds and review each IPA before signing.</p><button class="void-primary" onclick="push({kind:'voidapps'})">Open library</button></div>`);
+  <div class="void-panel"><h2>3. Sign an app</h2><p>Import an IPA or get the latest NULL release.</p><button class="void-primary" onclick="push({kind:'voidapps'})">Open signer</button></div>`);
 VIEWS.voidarchive=()=>pageHtml("Choose an IPA",`<div class="void-panel"><h2>Multiple apps in this archive</h2><p>Choose which package to review.</p><select id="voidArchiveSelect" aria-label="IPA">${(voidSelection?.members||[]).map((m,i)=>`<option value="${i}">${esc(m)}</option>`).join("")}</select><button class="void-primary" onclick="voidChooseArchive()">Download &amp; review</button></div>`);
 VIEWS.voidupdates=()=>pageHtml("Settings",`
-  <div class="void-panel"><div class="void-setting-title"><h2>GitHub library</h2><span class="void-live"><i class="${voidLibrary.connected?"":"offline"}"></i>${voidLibrary.privateConnected?"Private access":"Public access"}</span></div>
+  <div class="void-panel"><div class="void-setting-title"><h2>GitHub</h2><span class="void-live"><i class="${voidLibrary.connected?"":"offline"}"></i>${voidLibrary.privateConnected?"Private access":"Public access"}</span></div>
+  <button onclick="push({kind:'voidbuilds'})">Browse builds</button>
   ${voidLibrary.privateConnected?`<p>When enabled, private builds sync on launch and every three minutes while this view is active. Your credential is not displayed.</p><button onclick="voidCall('sync')">Sync now</button><button onclick="voidCall('disconnect')">Disconnect private access</button>`:`<p>No account or token is needed for public releases. When enabled, public discovery checks on launch and every fifteen minutes while open. GitHub limits anonymous requests.</p><button onclick="voidCall('sync')">Sync now</button><details class="void-extra"><summary>Optional private repositories</summary><p>Only connect if you also want to access authorized private repositories or Actions archives.</p><input id="voidUpdateToken" type="password" placeholder="Optional read-only token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="void-primary" ${voidBusy?"disabled":""} onclick="voidEnableUpdates()">Connect private access</button></details>`}
   ${voidNote?`<p role="status">${esc(voidNote)}</p>`:""}</div>
   <div class="void-panel"><h2>Application updates</h2><p>Installed build ${esc(voidLibrary.build||"—")} · ${voidLibrary.paused?"Automatic checks paused":"Automatic checks enabled"}</p>
