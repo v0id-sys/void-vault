@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Assemble a pinned, self-contained private release, keeping upstream MIT notices."""
-import argparse, compileall, json, pathlib, plistlib, re, shutil, struct, uuid, zlib, zipfile
+import argparse, compileall, json, os, pathlib, plistlib, re, shutil, struct, uuid, zlib, zipfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 PIN="2d7c10062bd03201439ece5b0ff2d84882d84435"
 
@@ -11,7 +11,7 @@ def replace(path, old, new, count=1):
     path.write_text(s.replace(old,new))
 
 def icon():
-    """Original mint V mark raster, no dependencies or external artwork."""
+    """Original crimson V mark raster, no dependencies or external artwork."""
     w=512;raw=bytearray()
     for y in range(w):
         raw.append(0)
@@ -19,7 +19,7 @@ def icon():
             dx=x-256;dy=y-256
             # Two descending arms of a V, inside a geometric app mark.
             lit=115<y<370 and (abs(dx-(y-370)*.48)<32 or abs(dx+(y-370)*.48)<32)
-            rgb=(132,239,185) if lit else (13+int((x+y)/128),24+int(y/80),30+int(x/90))
+            rgb=(245,46,64) if lit else (9+int((x+y)/160),10+int(y/128),13+int(x/128))
             raw.extend(rgb)
     def chunk(t,d):return struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
     return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,w,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b"")
@@ -52,6 +52,8 @@ def build(upstream, out):
     replace(p,'home.Target("BariStore", ["baristore"], "baristore", "")','home.Target("V0ID.ONLINE", ["voidonline"], "voidonline", "")')
     replace(p,'["baristore", "open", "lcjit",','["voidonline", "open", "lcjit",')
     replace(p,'["baristore", "open", "jit",','["voidonline", "open", "jit",')
+    if (engine/"pairing"/"flow.py").is_file():
+        replace(engine/"pairing"/"flow.py", 'DISPLAY_NAME = "BariStore"', 'DISPLAY_NAME = "V0ID.ONLINE"')
     p=engine/"home.py"
     replace(p,'PREFIX = "io.github.barismd.baristore.home"','PREFIX = "online.v0id.private.home"')
     replace(p,'target.words == ["baristore"]','target.words == ["voidonline"]')
@@ -62,7 +64,13 @@ def build(upstream, out):
     replace(p,'        if route == "/api/switch":','        if route == "/api/void-library":\n            if self.headers.get("X-V0ID-Request") != "1":\n                return self._send(403)\n            body = self._body(1 << 20)\n            if body is None: return\n            try: request = json.loads(body)\n            except ValueError: return self._send(400)\n            from . import private_library\n            return self._json(private_library.request(self, request))\n        if route == "/api/switch":\n            return self._send(403)\n        if route == "/api/switch-disabled":')
     replace(p,'{"url": LOOPBACK_PROFILE, "name": "BariStore"}','{"url": web.url()+"loopback.yaml", "name": "V0ID.ONLINE"}')
     replace(p,'    if name not in QUIET and name != "modules":','    if name in ("source_add", "sources_import", "source_off", "report", "report_preview", "update", "link_add", "switch_files"):\n        return {"ok": False, "message": "Disabled in the private V0ID.ONLINE build."}\n    if name == "modules" and r.get("op") != "model":\n        return {"ok": False, "message": "Remote modules are disabled."}\n    if name == "link" and (not isinstance(r.get("link"), dict) or r["link"].get("kind") not in ("jit", "lcjit")):\n        return {"ok": False, "message": "Only local JIT links are enabled."}\n    if name == "enterprise" and r.get("authorized") is not True:\n        return {"ok": False, "message": "Confirm you own or are authorized to use this certificate."}\n    if name not in QUIET and name != "modules":')
+    # Explicit same-device pairing import; do not save keys or mark paired until trust is verified.
+    replace(p, '        if name == "check":', '        if name == "void_pair_import":\n            if r.get("authorized") is not True or app.busy():\n                return {"ok": False, "message": "Confirm ownership and finish the current task first."}\n            from . import cellular_pairing\n            try: record, hint = cellular_pairing.parse(r.get("source"), r.get("data"))\n            except ValueError as e: return {"ok": False, "message": str(e)}\n            return started("Verify existing pairing", lambda a: cellular_pairing.verify(a, record, hint), retry=False, renew=False)\n        if name == "check":\n            if app.busy(): return ok("Task in progress")')
+    replace(p, '                app.check_route()\n            else:\n                app.device(wait=False)', '                from .pairing import netinfo\n                if netinfo.wifi_joined() is False:\n                    with app.lock: app.i["setup"]["vpn"] = False\n                    return {"ok": False, "message": "Not on Wi-Fi. Use cellular setup with existing trust."}\n                app.check_route()\n            else:\n                from .pairing import netinfo\n                if netinfo.wifi_joined() is False:\n                    return ok("Paired; cellular installation available.")\n                app.device(wait=False)')
     p=engine/"page"/"setup.js"
+    replace(p, 'Join <b>Wi-Fi</b> and connect a <b>loopback VPN</b>. BariStore continues by itself.', 'For new pairing, join Wi-Fi. On mobile data, use an existing trusted pairing below.')
+    replace(p, '<button class="textbtn" onclick="openSwitchIn()">${t("Switching from another version?")}</button>', '<button class="btn" onclick="push({kind:\'voidcellular\'})">Continue with cellular</button>')
+    p.write_text(p.read_text()+"\n"+(ROOT/"signer/cellular_pairing.js").read_text())
     replace(p,'id="entpass" type="text"','id="entpass" type="password"')
     replace(p,'<div class="btns"><button class="btn" onclick="useEnterprise()">','<div class="card" style="padding:12px"><label><input type="checkbox" id="voidCertAuth"> I own this certificate or have explicit permission to use it on this device.</label></div><div class="btns"><button class="btn" onclick="useEnterprise()">')
     replace(p,'profile: p.profile });','profile: p.profile, authorized: document.getElementById("voidCertAuth")?.checked === true });')
@@ -83,6 +91,9 @@ def build(upstream, out):
     source=re.sub(r"DEFAULT_CATALOG = \{.*?\n\}", "DEFAULT_CATALOG = "+repr(json.loads((ROOT/"catalog.json").read_text())),source,flags=re.S)
     (engine/"github_catalog.py").write_text(source)
     shutil.copyfile(ROOT/"signer/private_library.py",engine/"private_library.py")
+    for name in ("cellular_pairing.py","auto_update.py"):
+        shutil.copyfile(ROOT/"signer"/name,engine/name)
+    (pack/"app"/"build-number").write_text(os.environ.get("GITHUB_RUN_NUMBER","0")+"\n")
     shutil.copyfile(ROOT/"signer/loopback.yaml",engine/"void-loopback.yaml")
     for name in ("install.py","voidonline"):
         shutil.copyfile(ROOT/"signer"/name,pack/name)

@@ -15,8 +15,9 @@ async function voidCall(action, payload={}) {
 function voidConnect() {
   const el=document.getElementById("voidToken"), token=el?.value.trim();
   if(!token)return;
+  const remember=document.getElementById("voidRemember")?.checked===true;
   el.value="";
-  voidCall("connect",{token});
+  voidCall("connect",{token,remember});
 }
 function voidDownload(el,action){voidCall(action,{id:el.dataset.id})}
 VIEWS.home_featured=()=>{
@@ -26,7 +27,7 @@ VIEWS.home_featured=()=>{
     <div class="void-panel void-hero"><h2>Your apps. Your device.</h2><p>Install your private builds or import an IPA from Files.</p>
     <div class="void-actions"><button class="void-primary" onclick="push({kind:'addipa'})">＋ Import IPA</button><button onclick="actShown('refresh_all')">Refresh signed apps</button></div></div>
     <div class="void-panel"><h2>GitHub access</h2>
-    ${voidLibrary.connected?`<div class="void-actions"><button class="void-primary" ${locked} onclick="voidCall('sync')">Check builds</button><button ${locked} onclick="voidCall('disconnect')">Disconnect</button></div>`:`<p>Enter a read-only fine-grained token for your private repositories. It stays in this session only.</p><input id="voidToken" type="password" placeholder="GitHub access token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="void-primary" ${locked} onclick="voidConnect()">Connect GitHub</button>`}
+    ${voidLibrary.connected?`<div class="void-actions"><button class="void-primary" ${locked} onclick="voidCall('sync')">Check builds</button><button ${locked} onclick="voidCall('disconnect')">Disconnect</button>${voidLibrary.autoUpdates?'<p>Automatic updates enabled on launch.</p>':'<button onclick="voidCall(\'remember\')">Enable automatic updates</button>'}</div>`:`<p>Enter a read-only fine-grained token for your private repositories. Keep it in memory only, or explicitly save it locally to enable automatic updates.</p><input id="voidToken" type="password" placeholder="GitHub access token" autocomplete="off" autocapitalize="off" spellcheck="false"><label><input type="checkbox" id="voidRemember"> Remember read-only token on this iPhone and automatically update on launch.</label><button class="void-primary" ${locked} onclick="voidConnect()">Connect GitHub</button>`}
     ${voidNote?`<p role="status">${esc(voidNote)}</p>`:""}</div>
     <h2 class="void-section">Your builds</h2>
     ${entries.length?entries.map(a=>{

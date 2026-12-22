@@ -6,6 +6,7 @@ from pathlib import Path
 
 from . import state
 from . import github_catalog as github
+from . import auto_update
 
 _guard = threading.Lock()
 _library = None
@@ -16,10 +17,15 @@ def library():
         root = Path(state.home()) / "github"
         files = Path(state.exports()) / "Builds"
         _library = github.Vault(root, files)
+        token = auto_update.read_token(state.home())
+        if token: _library.set_token(token)
     return _library
 
+def status(v):
+    return {**v.all(), "autoUpdates": bool(auto_update.read_token(state.home()))}
+
 def request(handler, req):
-    """No token logging, persistence, URLs or external handoffs."""
+    """No token logging or external handoffs; optional local token saving only."""
     if not isinstance(req, dict):
         return {"ok": False, "message": "Invalid request."}
     if not _guard.acquire(blocking=False):
@@ -28,13 +34,20 @@ def request(handler, req):
         v = library()
         action = req.get("action")
         if action == "state":
-            return {"ok": True, **v.all()}
+            return {"ok": True, **status(v)}
         if action == "connect":
             v.set_token(req.get("token"))
             v.latest.clear()
             v.errors.clear()
             v.sync()
+            if req.get("remember") is True:
+                state.write_private(state.path(auto_update.TOKEN_NAME), v.token)
+        elif action == "remember":
+            if not v.token: raise github.VaultError("Connect GitHub first.")
+            state.write_private(state.path(auto_update.TOKEN_NAME), v.token)
         elif action == "disconnect":
+            try: os.remove(state.path(auto_update.TOKEN_NAME))
+            except FileNotFoundError: pass
             v.token = ""
             v.latest.clear()
             v.errors.clear()
@@ -47,7 +60,7 @@ def request(handler, req):
                 raise github.VaultError("Invalid application.")
             rec = v.fetch(aid)
             if not rec["file"].endswith(".ipa"):
-                return {"ok": True, "message": "Saved Windows ZIP in V0ID.ONLINE / Builds.", **v.all()}
+                return {"ok": True, "message": "Saved Windows ZIP in V0ID.ONLINE / Builds.", **status(v)}
             # Reuse the signing engine's reviewed IPA install flow; never sign automatically.
             return stage(handler, v, rec)
         elif action == "stage":
@@ -60,7 +73,7 @@ def request(handler, req):
             return stage(handler, v, rec)
         else:
             raise github.VaultError("Unknown operation.")
-        return {"ok": True, **v.all()}
+        return {"ok": True, **status(v)}
     except github.VaultError as e:
         return {"ok": False, "message": str(e)}
     except Exception:
@@ -87,7 +100,7 @@ def stage(handler, v, rec):
         result = handler._uploaded(str(target), size, time.monotonic())
         if not result.get("ok"):
             return result
-        return {"ok": True, "ipa": result, **v.all()}
+        return {"ok": True, "ipa": result, **status(v)}
     except BaseException:
         if target.exists():
             target.unlink()

@@ -5,11 +5,17 @@ import sys
 from pathlib import Path
 docs = Path(os.path.expanduser("~")) / "Documents"
 os.environ["BARISTORE_HOME"] = str(docs / ".void-online")
-sys.path.insert(0, str(docs / ".void-online" / "app"))
+home=docs / ".void-online"
+if not (home/"app").exists() and (home/"app.old").exists():
+    (home/"app.old").rename(home/"app")
+sys.path.insert(0, str(home / "app"))
 if sys.argv[1:2] in (["update"], ["module"], ["action"], ["open"]):
     # Home-screen JIT links are allowed, but no remote certificate or source links.
     if not (sys.argv[1:2] == ["open"] and sys.argv[2:3] in (["jit"], ["lcjit"])):
         print("Use your private GitHub release to update V0ID.ONLINE.")
         sys.exit(1)
+if len(sys.argv)==1:
+    from baristore import auto_update
+    auto_update.check(docs / ".void-online")
 from baristore import launcher
 sys.exit(launcher.run(sys.argv[1:]))

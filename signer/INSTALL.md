@@ -7,7 +7,7 @@ No installed BariStore application is needed. Signing and local iPhone pairing c
 1. Download the private GitHub release **V0ID.ONLINE.zip** in Safari while signed in to GitHub.
 2. In iOS Files → Downloads, tap the ZIP to extract the V0ID.ONLINE folder. Move that entire folder into **On My iPhone → a-Shell mini** (not the raw ZIP, and not an IPA).
 3. Open a-Shell mini and run `python3 ~/Documents/V0ID.ONLINE/install.py`, then `voidonline`.
-4. Initial setup: Wi-Fi and a loopback VPN (Clash Mi with V0ID-Loopback.yaml, or an existing LocalDevVPN). This is not a privacy/anonymity VPN. Enable Developer Mode and explicitly approve pairing on your own device. On cellular the engine may prompt to temporarily use Airplane Mode for the local transfer, then turn it off for iOS verification.
+4. Initial setup: connect the V0ID loopback profile in Clash Mi (or an existing LocalDevVPN). This is not an anonymity VPN. **Cellular-only:** choose Continue with cellular, then Use my previous local pairing if you previously paired this iPhone in the same a-Shell app, or choose your own RemotePairing .plist. The app asks for Airplane Mode and verifies the existing trust before saving it. Then turn Airplane Mode off to use 5G. A new trust record cannot be created with the current pairing engine over cellular alone. With Wi-Fi, use the usual Developer Mode pairing flow.
 5. Use your own Apple developer account or import an authorized .p12 and matching .mobileprovision valid for your device. No certificate or Apple credential is included. An Apple login uses Apple and an anisette provider; select a trusted provider in the sign-in screen if needed. Keys and pairing information stay in the app's local directory; protect your device and backups.
 
 ## Home Screen
@@ -15,7 +15,7 @@ Options → Shortcuts → Add to Home Screen, or in Shortcuts create an a-Shell 
 An optional locally generated Web Clip profile V0ID-Home.mobileconfig contains only a removable icon pointing to ashellmini://voidonline. Inspect it in Settings before installing; if Web Clips do not work on your iOS build, use Shortcuts.
 
 ## Private GitHub access
-Open the dashboard's GitHub access panel. Create a fine-grained token on github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens. Select only v0id-sys/void-vault, null-browser, Quill and ipaios; read-only Contents and Actions permissions. Enter the token only on your iPhone in V0ID.ONLINE. It is memory-only and not uploaded to the repo. Never send a token or signing password in chat.
+Open the dashboard's GitHub access panel. Create a fine-grained token on github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens. Select only v0id-sys/void-vault, null-browser, Quill and ipaios; read-only Contents and Actions permissions. Enter the token only on your iPhone in V0ID.ONLINE. By default it is memory-only. For automatic updates, explicitly select Remember token on this iPhone. The token is stored in a protected local file (not Keychain; protect your phone and backups), never uploaded to the repository. Disconnect removes the saved token. Never send a token or signing password in chat.
 The catalogue is already configured with your available builds. Check builds, Download & review, then select your valid signing identity. Local IPA import uses the Files picker. Windows builds can be downloaded but not run on iOS. Builds with expired Actions artifacts need a fresh CI run.
 
 ## JIT and limits
@@ -23,4 +23,4 @@ JIT is for compatible, development-signed apps with appropriate debugging entitl
 Free Apple accounts are limited to 3 installed apps per device and 7-day provisioning; larger authorized device distribution requires the appropriate Apple membership/profile. Airplane Mode does not bypass signatures, revocation or restrictions. No stolen, leaked or unauthorized certificates; no unlimited guarantee.
 
 ## Updates
-Quit V0ID.ONLINE; download and extract the new private release, then run its install.py again. The separate .void-online directory preserves your signed app records and pairing. It does not install, configure, update or run BariStore. Upstream MIT notice is included.
+Select the remember-token option once, then quit V0ID.ONLINE and run `voidonline` again. The launcher checks the private repository for a newer completed release, downloads only the designated ZIP, checks its SHA-256 and build number, and atomically updates app code. If the check fails it keeps the installed version. You can also download/extract the ZIP and run install.py manually. The separate .void-online directory preserves your signed app records and pairing. It does not install, configure, update or run BariStore. Upstream MIT notice is included.
