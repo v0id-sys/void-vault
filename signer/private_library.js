@@ -11,13 +11,14 @@ async function voidCall(action, payload={}, background=false) {
     const response=await fetch(T+"/api/void-library", {method:"POST",headers:{"Content-Type":"application/json","X-V0ID-Request":"1"},body:JSON.stringify({action,...payload}),cache:"no-store"});
     const result=await response.json();
     if(!result.ok) throw Error(result.message||"Request failed.");
-    voidLibrary=result;
+    const {ipa, choices, choiceId, ...library}=result;
+    voidLibrary=library;
     voidNote=result.catalogError || (result.partialScan?"Some repositories could not be scanned. Saved builds remain available.":"") || result.message || "";
-    if(result.choices){
-      voidSelection={id:result.choiceId,members:result.choices};
+    if(choices){
+      voidSelection={id:choiceId,members:choices};
       push({kind:"voidarchive"});
     }
-    if(result.ipa) push({kind:"local",ipa:result.ipa});
+    if(ipa) push({kind:"local",ipa});
     return true;
   } catch(e) {voidNote=e.message||"Could not connect.";return false;}
   finally {voidBusy=false;if(!background || !document.activeElement?.matches("input,textarea,select"))render();}
@@ -113,16 +114,30 @@ VIEWS.voidonboarding=()=>pageHtml("Set up your iPhone",`
 VIEWS.voidarchive=()=>pageHtml("Choose an IPA",`<div class="void-panel"><h2>Multiple apps in this archive</h2><p>Choose which package to review.</p><select id="voidArchiveSelect" aria-label="IPA">${(voidSelection?.members||[]).map((m,i)=>`<option value="${i}">${esc(m)}</option>`).join("")}</select><button class="void-primary" onclick="voidChooseArchive()">Download &amp; review</button></div>`);
 VIEWS.voidupdates=()=>pageHtml("Settings",`
   <div class="void-panel"><div class="void-setting-title"><h2>GitHub library</h2><span class="void-live"><i class="${voidLibrary.connected?"":"offline"}"></i>${voidLibrary.privateConnected?"Private access":"Public access"}</span></div>
-  ${voidLibrary.privateConnected?`<p>Private builds sync on launch and every three minutes while this view is active. Your credential is not displayed.</p><button onclick="voidCall('sync')">Sync now</button><button onclick="voidCall('disconnect')">Disconnect private access</button>`:`<p>No account or token is needed for public releases. Public discovery checks on launch and every fifteen minutes while open. GitHub limits anonymous requests.</p><button onclick="voidCall('sync')">Sync now</button><details class="void-extra"><summary>Optional private repositories</summary><p>Only connect if you also want to access authorized private repositories or Actions archives.</p><input id="voidUpdateToken" type="password" placeholder="Optional read-only token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="void-primary" ${voidBusy?"disabled":""} onclick="voidEnableUpdates()">Connect private access</button></details>`}
+  ${voidLibrary.privateConnected?`<p>When enabled, private builds sync on launch and every three minutes while this view is active. Your credential is not displayed.</p><button onclick="voidCall('sync')">Sync now</button><button onclick="voidCall('disconnect')">Disconnect private access</button>`:`<p>No account or token is needed for public releases. When enabled, public discovery checks on launch and every fifteen minutes while open. GitHub limits anonymous requests.</p><button onclick="voidCall('sync')">Sync now</button><details class="void-extra"><summary>Optional private repositories</summary><p>Only connect if you also want to access authorized private repositories or Actions archives.</p><input id="voidUpdateToken" type="password" placeholder="Optional read-only token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="void-primary" ${voidBusy?"disabled":""} onclick="voidEnableUpdates()">Connect private access</button></details>`}
   ${voidNote?`<p role="status">${esc(voidNote)}</p>`:""}</div>
-  <div class="void-panel"><h2>Application updates</h2><p>Installed build ${esc(voidLibrary.build||"—")} · ${voidLibrary.autoUpdates?"Automatic checks enabled":"Not connected"}</p><p>Each fresh launch checks for a checksum-verified GitHub release before opening. Close the current session and run <code>v0</code> or <code>voidonline</code> to update.</p></div>
+  <div class="void-panel"><h2>Application updates</h2><p>Installed build ${esc(voidLibrary.build||"—")} · ${voidLibrary.paused?"Automatic checks paused":"Automatic checks enabled"}</p>
+  <p>${voidLibrary.paused?"Only manual GitHub requests are enabled. Resume checks and relaunch to update.":"Each fresh launch checks GitHub for a verified release. Pausing also stops automatic library sync. Manual sync remains available."}</p>
+  <button ${voidBusy?"disabled":""} onclick="voidCall('set_pause',{paused:${!voidLibrary.paused}})">${voidLibrary.paused?"Resume":"Pause"} automatic checks</button></div>
   <div class="void-panel"><h2>Device &amp; signing</h2><p>Pair locally, then choose a valid certificate or Apple developer identity.</p><button onclick="push({kind:'voidonboarding'})">Device setup</button></div>`);
 async function voidInitial(){
-  if(await voidCall("state",{},true) && voidLibrary.connected) await voidCall("sync",{},true);
+  if(await voidCall("state",{},true) && voidLibrary.connected && !voidLibrary.paused && !document.hidden) await voidCall("sync",{automatic:true},true);
 }
 function voidAutoRefresh(){
-  if(voidLibrary.connected && !voidBusy && !document.hidden && Date.now()-voidLastAttempt>=(voidLibrary.publicMode?voidPublicRefreshInterval:voidRefreshInterval) && !document.activeElement?.matches("input,textarea,select")) voidCall("sync",{},true);
+  if(voidLibrary.connected && !voidLibrary.paused && !voidBusy && !document.hidden && Date.now()-voidLastAttempt>=(voidLibrary.publicMode?voidPublicRefreshInterval:voidRefreshInterval) && !document.activeElement?.matches("input,textarea,select")) voidCall("sync",{automatic:true},true);
 }
 setTimeout(voidInitial,700);
 setInterval(voidAutoRefresh,15000);
 document.addEventListener("visibilitychange",voidAutoRefresh);
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    for(const field of document.querySelectorAll('input[type="password"], #voidSearch, #swpw')) field.value="";
+    if(document.getElementById("voidSearch")) voidSearch();
+    if(typeof cur==="function" && typeof S!=="undefined" && S){
+      const screen=cur();
+      if(screen && "pass" in screen) screen.pass="";
+      if(screen && "pw" in screen) screen.pw="";
+    }
+  }
+});

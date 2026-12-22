@@ -18,8 +18,6 @@ def library():
         root = Path(state.home()) / "github"
         files = Path(state.exports()) / "Builds"
         _library = discovery.Library(root, files)
-        token = auto_update.read_token(state.home())
-        if token: _library.set_token(token)
     return _library
 
 FEATURED_DIR = Path(__file__).resolve().parent / "featured"
@@ -41,7 +39,10 @@ def status(v):
         featured["available"] = True
     except Exception:
         featured = {"id":"null-ios","name":"NULL","available":False}
-    return {**data, "featured": featured, "autoUpdates": isinstance(v, discovery.Library) or bool(auto_update.read_token(state.home())), "build": auto_update.installed_number(Path(state.home()))}
+    paused = auto_update.paused(state.home())
+    return {**data, "featured": featured, "paused": paused,
+            "autoUpdates": not paused and (isinstance(v, discovery.Library) or bool(v.token)),
+            "build": auto_update.installed_number(Path(state.home()))}
 
 def request(handler, req):
     """No token logging or external handoffs; optional local token saving only."""
@@ -49,12 +50,29 @@ def request(handler, req):
         return {"ok": False, "message": "Invalid request."}
     if not _guard.acquire(blocking=False):
         return {"ok": False, "message": "A GitHub operation is already running."}
+    v = None
+    clear_token = False
     try:
         v = library()
+        if not v.token:
+            saved = auto_update.read_token(state.home())
+            if saved:
+                v.set_token(saved)
+                clear_token = True
         action = req.get("action")
         if action == "state":
             return {"ok": True, **status(v)}
-        if action == "connect":
+        if action == "set_pause":
+            flag = state.path(auto_update.PAUSE_NAME)
+            if req.get("paused") is True:
+                state.write_private(flag, "1")
+            elif req.get("paused") is False:
+                try: os.remove(flag)
+                except FileNotFoundError: pass
+            else:
+                return {"ok": False, "message": "Choose pause or resume."}
+        elif action == "connect":
+            clear_token = req.get("remember") is True
             v.set_token(req.get("token"))
             v.latest.clear()
             v.errors.clear()
@@ -72,6 +90,7 @@ def request(handler, req):
             except Exception:
                 raise github.VaultError("Cannot read your private GitHub releases. Check the token and repository permissions.")
             state.write_private(state.path(auto_update.TOKEN_NAME), candidate.token)
+            clear_token = True
             v.set_token(candidate.token)
             v.latest.clear()
             v.errors.clear()
@@ -83,6 +102,7 @@ def request(handler, req):
             except Exception:
                 raise github.VaultError("Cannot read your private GitHub releases. Check token permissions.")
             state.write_private(state.path(auto_update.TOKEN_NAME), v.token)
+            clear_token = True
         elif action == "disconnect":
             try: os.remove(state.path(auto_update.TOKEN_NAME))
             except FileNotFoundError: pass
@@ -92,7 +112,8 @@ def request(handler, req):
             v.errors.clear()
             v.catalog_error = ""
         elif action == "sync":
-            v.sync()
+            if not (req.get("automatic") is True and auto_update.paused(state.home())):
+                v.sync()
         elif action == "featured_install":
             if req.get("id") != "null-ios":
                 raise github.VaultError("Unknown featured app.")
@@ -131,6 +152,9 @@ def request(handler, req):
         # Network exceptions can contain URLs: never show those or any credential.
         return {"ok": False, "message": "The private library operation failed. Try again."}
     finally:
+        req.pop("token", None)
+        if clear_token and v is not None:
+            v.token = ""
         _guard.release()
 
 def stage(handler, v, rec):

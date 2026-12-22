@@ -60,5 +60,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: void-online-preview-${{ github.run_number }}
         run: |
-          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "V0ID.ONLINE with iPhone safe-area layout, v0 launch shortcut and v0id profile names. Read signer/INSTALL.md for the verified shell command. Includes automatic GitHub IPA discovery, public build updates, per-device trusted pairing workflow, and bundled NULL. Manual install: v0id-update.zip. Physical iPhone validation pending."
+          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "V0ID.ONLINE with confirmed managed-app removal off Wi-Fi, Linux device nickname, reduced logging and optional pause for automatic GitHub checks. Read signer/INSTALL.md for the verified shell command. Includes automatic GitHub IPA discovery, public build updates, per-device trusted pairing workflow, and bundled NULL. Manual install: v0id-update.zip. Physical iPhone validation pending."
 

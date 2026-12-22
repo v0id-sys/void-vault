@@ -17,6 +17,14 @@ iPhone app library, IPA signing, trusted device pairing, refresh and JIT preview
 
 The preview is not yet verified on a physical iPhone. It does not bypass iOS code signing, trusted pairing, registration or revocation. No default remote app sources, upstream updates or remote modules.
 
+## Deletion and privacy
+
+In My Apps, open a managed app, choose Delete app, and confirm. Deleting removes that app and its local data. With Wi-Fi off, an existing trusted local tunnel can be reused. If iOS needs a new connection, keep the loopback VPN available and follow the Airplane Mode prompts. Deletion checks the paired device and selected bundle locally. It is never retried automatically. Check the Home Screen if the connection is lost. New pairing still requires Wi-Fi. No phone has been tested in this preview.
+
+Linux is the device nickname in the interface and on new device registrations. Existing Apple registrations remain unchanged. Device identity, pairing keys and provisioning data remain genuine. The signer retains setup, downloads, managed app records and optional private access on the device. It disables its activity log, removes its old log and device inventory on startup, and avoids saving dashboard navigation and state snapshots. These measures cannot guarantee memory erasure. The OS may retain copies.
+
+Open Automatic updates and choose Pause automatic checks to stop future GitHub startup checks and periodic scans. Manual sync and downloads still work. Resume and relaunch to get new updates. GitHub, signing services and network providers may observe connection information and requests sent to them.
+
 ## Build
 
 The GitHub workflow checks out the pinned MIT signing engine at `2d7c10062bd03201439ece5b0ff2d84882d84435`, runs local catalogue, bootstrap, discovery, update and package tests, then publishes verified release ZIPs. Upstream attribution is included. No device credentials are used in CI. The prior catalogue-only preview is documented in [LEGACY-VAULT.md](LEGACY-VAULT.md).

@@ -109,13 +109,19 @@ def installed_number(home):
     try: return int((home/"app"/"build-number").read_text())
     except (OSError, ValueError): return 0
 
+PAUSE_NAME = "pause-github"
+
+def paused(home):
+    return (Path(home) / PAUSE_NAME).is_file()
+
 def check(home):
     """Check GitHub on every normal launch; never replace code in a running session."""
     home=Path(home)
-    token=read_token(home)
     current=home/"app"
     old=home/"app.old"
     if not current.exists() and old.exists(): old.rename(current)
+    if paused(home): return "paused"
+    token=read_token(home)
     number=installed_number(home)
     print(f"V0ID.ONLINE build {number}: checking GitHub releases…",flush=True)
     opener=urllib.request.build_opener(SafeRedirect())

@@ -76,8 +76,7 @@ def verify(app, record, hint=None):
             raise TaskError("Enable Developer Mode before using the pairing.")
         app.check_cancel()
         record.peer.udid = actual
-        name = s.properties.get("DeviceName")
-        if isinstance(name, str) and name: record.peer.name = name
+        record.peer.name = "Linux"
         state.write_private(flow.record_path(), record.to_xml())
         if used_hint: state.write_private(state.path("device-port"), str(hint))
         with app.lock:
