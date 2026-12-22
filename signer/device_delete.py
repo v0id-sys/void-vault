@@ -5,7 +5,7 @@ from .pairing import flow, netinfo
 
 
 def verified_session(app):
-    from .app import TaskError, _bounded
+    from .app import Cancelled, TaskError
     if session.override_endpoint():
         raise TaskError("Deletion requires this iPhone's local loopback connection.")
     record = flow.load_record()
@@ -13,31 +13,39 @@ def verified_session(app):
     if not expected:
         raise TaskError("Verify device pairing on this iPhone first.")
     app.check_cancel()
-    if netinfo.wifi_joined() is False:
-        # A previously established local tunnel can survive a network change.
-        # Never open a new device connection over the carrier interface.
-        current = app.session
-        if current is not None and session.looped(0.6):
-            try:
-                _bounded(lambda: services.developer_mode(current), 5, "Local session unavailable.")
-            except Exception:
-                app._drop_session()
-            else:
-                return check_identity(current, expected)
+    app.step("Connecting to the paired device through the loopback VPN")
+    app.wait_vpn()
+
+    def local_device():
+        # force skips only the Wi-Fi interface test. App.device still checks
+        # the loopback VPN, serializes session access and authenticates pairing.
         app.check_cancel()
-        if netinfo.cellular_up() is False:
-            app.on_mobile_data = True
-            app.wait_vpn()
-            current = app.device(airplane=True)
-        elif app.mobile_data():
-            current = app.airplane()
-        else:
-            # mobile_data returns False when the user joined Wi-Fi during the prompt.
-            if netinfo.wifi_joined() is not True:
-                raise TaskError("Open My Apps and confirm deletion on this iPhone.")
-            current = app.device()
-    else:
-        current = app.device()
+        return app.device(airplane=True, force=True)
+
+    try:
+        current = local_device()
+    except (Cancelled, session.NotPaired):
+        raise
+    except (session.OpenError, OSError, TaskError) as error:
+        if isinstance(error, TaskError) and str(error) not in (
+                session.NO_VPN, session.NO_WIFI, session.NO_WIFI_JIT, session.NO_ANSWER):
+            raise
+        app.check_cancel()
+        if netinfo.wifi_joined() is True or netinfo.cellular_up() is False:
+            raise TaskError("The paired device did not answer. Reconnect the loopback VPN and verify pairing. Nothing was deleted.") from None
+        # Some iOS versions refuse a new local session while cellular is active.
+        # Only retry connection setup, never an uninstall or a device mismatch.
+        app.on_mobile_data = True
+        app.wait_for("airplane_on",
+                     "The device did not answer. Briefly enable Airplane Mode and keep the loopback VPN connected.",
+                     lambda: netinfo.cellular_up() is False or netinfo.wifi_joined() is True)
+        app.vpn_back()
+        try:
+            current = local_device()
+        except (Cancelled, session.NotPaired):
+            raise
+        except (session.OpenError, OSError, TaskError):
+            raise TaskError("The local pairing service is unavailable. Reconnect the loopback VPN and verify pairing. Nothing was deleted.") from None
     return check_identity(current, expected)
 
 

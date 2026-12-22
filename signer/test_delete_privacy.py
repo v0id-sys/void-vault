@@ -14,10 +14,11 @@ BID = "test.managed.app"
 class DeleteTests(unittest.TestCase):
     def setUp(self):
         self.file = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory())) / "managed.ipa"
+        self.enterContext(patch.dict("os.environ", BARISTORE_HOME=str(self.file.parent)))
         self.file.write_bytes(b"test")
-        self.phone = Obj(properties={"UniqueDeviceID": "mine"})
+        self.phone = Obj(properties={"UniqueDeviceID": "mine"}, udid="mine", close=MagicMock())
         self.a = MagicMock(lock=threading.RLock(), session=None, i={"device_apps":[{"bundle_id":BID}]})
-        self.a.device.return_value = self.a.airplane.return_value = self.phone
+        self.a.device.return_value = self.phone
         self.a.mobile_data.return_value = True
         def mock(obj, key, result=None):
             return self.enterContext(patch.object(obj, key, return_value=result))
@@ -40,15 +41,19 @@ class DeleteTests(unittest.TestCase):
     def test_wifi(self):
         self.wifi.return_value = True
         self.delete()
-        self.a.device.assert_called_once_with()
+        self.a.device.assert_called_once_with(airplane=True, force=True)
         self.a.mobile_data.assert_not_called()
         self.remove.assert_called_once_with(self.phone, BID)
 
     def test_cellular_live(self):
         self.a.session = self.phone
+        self.a.device.side_effect = lambda **kw: app.App.device(self.a, **kw)
+        self.a.session_lock = threading.Lock()
+        self.a.check_route.side_effect = lambda *args: app.App.check_route(self.a, *args)
+        self.a.i["setup"] = {}
         self.delete()
-        self.a.airplane.assert_not_called()
-        self.a.device.assert_not_called()
+        self.a.wait_for.assert_not_called()
+        self.a._open_session.assert_not_called()
         self.remove.assert_called_once_with(self.phone, BID)
         self.save.assert_called_once_with([])
         self.assertFalse(self.file.exists())
@@ -56,25 +61,51 @@ class DeleteTests(unittest.TestCase):
         self.assertEqual(self.conn.request.call_args.args[0]["ClientOptions"]["BundleIDs"], [BID])
         self.conn.close.assert_called_once()
 
-    def test_cellular_prompt(self):
-        self.delete()
-        self.a.mobile_data.assert_called_once()
-        self.a.airplane.assert_called_once()
+    def test_new_tunnel_on_cellular_through_actual_route(self):
+        self.assertEqual(d.session.route(), d.session.NO_WIFI)
+        self.assertIsNone(d.session.route(airplane=True, force=True))
+        a = app.App(reading=True)
+        with patch.object(a, "_open_session", return_value=self.phone) as connect, patch.object(a, "wait_for") as prompt:
+            a.delete_app(BID)
+            connect.assert_called_once()
+            prompt.assert_not_called()
         self.remove.assert_called_once_with(self.phone, BID)
 
-    def test_stale_tunnel(self):
-        self.a.session = self.phone
-        self.probe.side_effect = OSError()
+    def test_unknown_wifi_then_cellular(self):
+        self.wifi.return_value = None
         self.delete()
-        self.a._drop_session.assert_called_once()
-        self.a.airplane.assert_called_once()
+        self.a.device.assert_called_once_with(airplane=True,force=True)
+        self.a.wait_for.assert_not_called()
+
+    def test_cellular_prompt_after_local_refusal(self):
+        self.a.device.side_effect = [d.session.NoRoute(d.session.OFF_WIFI),self.phone]
+        self.delete()
+        self.a.wait_for.assert_called_once()
+        self.a.vpn_back.assert_called_once()
+        self.remove.assert_called_once_with(self.phone, BID)
+
+    def test_refusal_after_airplane_mode(self):
+        self.a.device.side_effect = d.session.NoRoute(d.session.NO_ROUTE)
+        with self.assertRaisesRegex(app.TaskError, "Nothing was deleted"):
+            self.delete()
+        self.assertEqual(self.a.device.call_count, 2)
+        self.remove.assert_not_called()
+
+    def test_stale_tunnel(self):
+        a = app.App(reading=True)
+        a.session = self.phone
+        self.probe.side_effect = [OSError(), True]
+        with patch.object(a, "_open_session", return_value=self.phone) as connect:
+            a.delete_app(BID)
+            connect.assert_called_once()
+        self.phone.close.assert_called_once()
         self.remove.assert_called_once_with(self.phone, BID)
 
     def test_offline(self):
         self.cell.return_value = False
         self.delete()
         self.a.wait_vpn.assert_called_once()
-        self.a.device.assert_called_once_with(airplane=True)
+        self.a.device.assert_called_once_with(airplane=True, force=True)
 
     def test_refuse_unsafe(self):
         with self.assertRaises(app.TaskError): d.remove(self.a, "unmanaged")
@@ -93,7 +124,7 @@ class DeleteTests(unittest.TestCase):
 
     def test_missing_app_and_cancel(self):
         self.a.session = self.phone
-        self.a.check_cancel.side_effect = [None, app.Cancelled()]
+        self.a.check_cancel.side_effect = [None, None, app.Cancelled()]
         with self.assertRaises(app.Cancelled): self.delete()
         self.a.check_cancel.side_effect = None
         self.conn.request.return_value = {"Status":"Complete","LookupResult":{}}

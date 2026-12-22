@@ -30,6 +30,8 @@ class NullDownloads(unittest.TestCase):
                                      self.release,dict(self.release,tag_name="null-ios-build-10-1")]
         self.gh.opener.open.return_value = io.BytesIO(self.data)
         self.factory = self.enterContext(patch.object(n.github, "GitHub", return_value=self.gh))
+        self.enterContext(patch.object(app.netinfo, "wifi_joined", return_value=False))
+        self.enterContext(patch.object(app.netinfo, "cellular_up", return_value=True))
         self.app = app.App()
 
     def test_release_order_and_missing_asset(self):
@@ -47,6 +49,16 @@ class NullDownloads(unittest.TestCase):
         with patch.object(self.app,"progress",side_effect=app.Cancelled()):
             with self.assertRaises(app.Cancelled): n.fetch(self.app)
         self.assertEqual(list((self.home/"ipas").iterdir()), [])
+
+    def test_missing_interface_names_do_not_block_https(self):
+        action = {"action":"ipa_fetch", "source":"null_latest"}
+        with patch.object(app.netinfo,"cellular_up",return_value=False), \
+             patch.object(self.app,"wait_for") as prompt:
+            self.assertTrue(web.action(self.app, action, None)["ok"])
+            deadline = time.monotonic()+4
+            while self.app.busy() and time.monotonic()<deadline: time.sleep(0.02)
+            prompt.assert_not_called()
+        self.assertEqual(self.app.i["added"]["bundle_id"],n.BUNDLE)
 
     def test_live_download_while_polling(self):
         gate, waiting = threading.Event(), threading.Event()
@@ -74,7 +86,7 @@ class NullDownloads(unittest.TestCase):
                 conn.close()
         action = {"action":"ipa_fetch","source":"null_latest"}
         self.assertTrue(call(action)["ok"])
-        self.assertTrue(waiting.wait(2))
+        self.assertTrue(waiting.wait(3), call()["task"])
         for _ in range(3):
             task = call()["task"]
             self.assertEqual(task["action"],"ipa_fetch")

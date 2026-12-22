@@ -19,7 +19,7 @@ The preview is not yet verified on a physical iPhone. It does not bypass iOS cod
 
 ## Deletion and privacy
 
-In My Apps, open a managed app, choose Delete app, and confirm. Deleting removes that app and its local data. With Wi-Fi off, an existing trusted local tunnel can be reused. If iOS needs a new connection, keep the loopback VPN available and follow the Airplane Mode prompts. Deletion checks the paired device and selected bundle locally. It is never retried automatically. Check the Home Screen if the connection is lost. New pairing still requires Wi-Fi. No phone has been tested in this preview.
+In My Apps, open a managed app, choose Delete app, and confirm. Deleting removes that app and its local data. Connect the loopback VPN. With Wi-Fi off, the signer tries an existing or new trusted session while cellular remains enabled. If iOS refuses the connection, follow the Airplane Mode prompt and reconnect the VPN. A stale pairing or changed device service can still require Wi-Fi to restore trust. Deletion checks the paired device and selected bundle locally. It is never retried automatically. Check the Home Screen if the connection is lost. New pairing still requires Wi-Fi. No phone has been tested in this preview.
 
 Linux is the device nickname in the interface and on new device registrations. Existing Apple registrations remain unchanged. Device identity, pairing keys and provisioning data remain genuine. The signer retains setup, downloads, managed app records and optional private access on the device. It disables its activity log, removes its old log and device inventory on startup, and avoids saving dashboard navigation and state snapshots. These measures cannot guarantee memory erasure. The OS may retain copies.
 

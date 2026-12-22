@@ -45,7 +45,9 @@ def newest(releases):
 
 def fetch(app):
     """Run through App.spawn. Never hold the library lock or an HTTP handler open."""
-    app.online(need=True)
+    # Only prompt to undo Airplane Mode if the preceding task requested it.
+    # Interface names alone cannot establish whether HTTPS is reachable.
+    app.online()
     app.step("Checking published NULL builds")
     gh = github.GitHub("")
     try:

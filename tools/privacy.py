@@ -20,7 +20,7 @@ def apply(engine, replace):
                 return {"ok": False, "message": "Confirm the selected app in My Apps."}
             return started("Deleting app", lambda a: a.delete_app(bid), retry={"action": "delete"}, renew=False)''')
     replace(page/"mine.js", 'It is removed from this device with its data.',
-            'This deletes the app and its data from this iPhone. Without Wi-Fi, keep the loopback VPN connected and briefly enable Airplane Mode if prompted.')
+            'This deletes the app and its data from this iPhone. Keep the loopback VPN connected. Cellular can stay on unless the device asks for Airplane Mode.')
     replace(page/"mine.js", 'act("delete", { bundle_id: id, name })',
             'act("delete", { bundle_id: id, confirmed: true })')
     replace(app, '                        again = retry', '                        again = None if asked.get("action") == "delete" else retry')
