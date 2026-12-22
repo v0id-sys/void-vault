@@ -38,14 +38,14 @@ function voidInstallNull(){
   voidCall("featured_install",{id:"null-ios"});
 }
 function voidFeatured(){
-  const f=voidLibrary.featured||{name:"NULL",version:"0.1.0",available:true};
+  const f=voidLibrary.featured||{name:"NULL",version:"Checking…",available:false};
   const online=(voidLibrary.apps||[]).find(a=>a.id==="null-ios");
   return `<section class="void-panel void-browser"><div class="void-browser-head"><div class="void-null-icon">N<span>.</span></div>
-    <div class="void-build-info"><h2>NULL</h2><p>Private browser · iPhone</p><p>Version ${esc(f.version||"0.1.0")} · Bundled</p></div></div>
-    <p>Install your browser using your selected valid signing identity. No separate download or GitHub login required for this included build.</p>
+    <div class="void-build-info"><h2>NULL</h2><p>Relay-only private browser · iPhone</p><p>Version ${esc(f.version||"Checking…")} · Bundled</p></div></div>
+    <p>Install your browser using your selected valid signing identity. A trusted HTTPS relay must be configured in NULL to browse; no direct mode or proxy server is included.</p>
     <div class="void-actions"><button class="void-primary" ${voidBusy||!f.available?"disabled":""} onclick="voidInstallNull()">Install</button>
     ${online?.latest?`<button data-id="null-ios" ${voidBusy?"disabled":""} onclick="voidDownload(this,'download')">Latest GitHub build</button>`:""}
-    </div>${!f.available?'<p>Bundled package unavailable. Connect GitHub for builds.</p>':""}</section>`;
+    </div>${!f.available?'<p>Checking the bundled package or package unavailable. Connect GitHub for builds.</p>':""}</section>`;
 }
 VIEWS.voidapps=()=>pageHtml("Your apps", voidFeatured() + `<div class="void-panel"><h2>Signing</h2><p>Select a valid certificate you own or are authorized to use. A certificate and matching provisioning profile are required.</p><button onclick="S.setup.paired?push({kind:'enterprise'}):push({kind:'voidcellular'})">Signing setup</button><button onclick="push({kind:'voidupdates'})">Automatic updates</button></div>`);
 VIEWS.home_featured=()=>{
