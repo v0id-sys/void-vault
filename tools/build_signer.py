@@ -97,7 +97,7 @@ def build(upstream, out):
     source=re.sub(r"DEFAULT_CATALOG = \{.*?\n\}", "DEFAULT_CATALOG = "+repr(json.loads((ROOT/"catalog.json").read_text())),source,flags=re.S)
     (engine/"github_catalog.py").write_text(source)
     shutil.copyfile(ROOT/"signer/private_library.py",engine/"private_library.py")
-    for name in ("cellular_pairing.py","auto_update.py"):
+    for name in ("cellular_pairing.py","auto_update.py","discovery.py"):
         shutil.copyfile(ROOT/"signer"/name,engine/name)
     # Pin actual owner-provided browser build within the code update.
     featured=engine/"featured";featured.mkdir()
@@ -114,7 +114,7 @@ def build(upstream, out):
     shutil.copyfile(ROOT/"bundled/NULL.json",featured/"NULL.json")
     (pack/"app"/"build-number").write_text(os.environ.get("GITHUB_RUN_NUMBER","0")+"\n")
     shutil.copyfile(ROOT/"signer/loopback.yaml",engine/"void-loopback.yaml")
-    for name in ("install.py","voidonline"):
+    for name in ("install.py","voidonline","bootstrap.py","BOOTSTRAP-COMMAND.txt"):
         shutil.copyfile(ROOT/"signer"/name,pack/name)
     shutil.copyfile(ROOT/"signer/loopback.yaml",pack/"V0ID-Loopback.yaml")
     for name in ("logo.png","icon.png"):(engine/name).write_bytes(icon())
@@ -141,3 +141,4 @@ def build(upstream, out):
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument("upstream",type=pathlib.Path);parser.add_argument("out",type=pathlib.Path)
     a=parser.parse_args();a.out.mkdir(exist_ok=True,parents=True);build(a.upstream,a.out)
+

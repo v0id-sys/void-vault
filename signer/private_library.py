@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import state
 from . import github_catalog as github
-from . import auto_update
+from . import auto_update, discovery
 
 _guard = threading.Lock()
 _library = None
@@ -17,7 +17,7 @@ def library():
     if _library is None:
         root = Path(state.home()) / "github"
         files = Path(state.exports()) / "Builds"
-        _library = github.Vault(root, files)
+        _library = discovery.Library(root, files)
         token = auto_update.read_token(state.home())
         if token: _library.set_token(token)
     return _library
@@ -41,7 +41,7 @@ def status(v):
         featured["available"] = True
     except Exception:
         featured = {"id":"null-ios","name":"NULL","available":False}
-    return {**data, "featured": featured, "autoUpdates": bool(auto_update.read_token(state.home()))}
+    return {**data, "featured": featured, "autoUpdates": bool(auto_update.read_token(state.home())), "build": auto_update.installed_number(Path(state.home()))}
 
 def request(handler, req):
     """No token logging or external handoffs; optional local token saving only."""
@@ -58,8 +58,10 @@ def request(handler, req):
             v.set_token(req.get("token"))
             v.latest.clear()
             v.errors.clear()
+            if hasattr(v, "clear_access"): v.clear_access()
             v.sync()
             if req.get("remember") is True:
+                auto_update.fetch_releases(v.token)
                 state.write_private(state.path(auto_update.TOKEN_NAME), v.token)
         elif action == "enable_updates":
             token=req.get("token")
@@ -85,6 +87,7 @@ def request(handler, req):
             try: os.remove(state.path(auto_update.TOKEN_NAME))
             except FileNotFoundError: pass
             v.token = ""
+            if hasattr(v, "clear_access"): v.clear_access()
             v.latest.clear()
             v.errors.clear()
             v.catalog_error = ""
@@ -100,7 +103,13 @@ def request(handler, req):
             aid = req.get("id")
             if not isinstance(aid, str) or not github.ID_RE.fullmatch(aid):
                 raise github.VaultError("Invalid application.")
-            rec = v.fetch(aid)
+            member = req.get("member")
+            if member is not None and (not isinstance(member, str) or len(member) > 240):
+                raise github.VaultError("Invalid archive member.")
+            try:
+                rec = v.fetch(aid, member) if isinstance(v, discovery.Library) else v.fetch(aid)
+            except discovery.ChooseMember as e:
+                return {"ok": True, **status(v), "choices": e.names, "choiceId": aid}
             if not rec["file"].endswith(".ipa"):
                 return {"ok": True, "message": "Saved Windows ZIP in V0ID.ONLINE / Builds.", **status(v)}
             # Reuse the signing engine's reviewed IPA install flow; never sign automatically.
@@ -150,3 +159,4 @@ def stage_source(handler, v, rec, source):
         if target.exists():
             target.unlink()
         raise
+
