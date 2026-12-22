@@ -19,6 +19,12 @@ function voidConnect() {
   el.value="";
   voidCall("connect",{token,remember});
 }
+function voidEnableUpdates(){
+  const el=document.getElementById("voidUpdateToken"),token=el?.value.trim();
+  if(!token)return;
+  el.value="";
+  voidCall("enable_updates",{token});
+}
 function voidDownload(el,action){voidCall(action,{id:el.dataset.id})}
 function voidInstallNull(){
   if(!S?.setup?.paired){
@@ -41,7 +47,7 @@ function voidFeatured(){
     ${online?.latest?`<button data-id="null-ios" ${voidBusy?"disabled":""} onclick="voidDownload(this,'download')">Latest GitHub build</button>`:""}
     </div>${!f.available?'<p>Bundled package unavailable. Connect GitHub for builds.</p>':""}</section>`;
 }
-VIEWS.voidapps=()=>pageHtml("Your apps", voidFeatured() + `<div class="void-panel"><h2>Signing</h2><p>Select a valid certificate you own or are authorized to use. A certificate and matching provisioning profile are required.</p><button onclick="S.setup.paired?push({kind:'enterprise'}):push({kind:'voidcellular'})">Signing setup</button></div>`);
+VIEWS.voidapps=()=>pageHtml("Your apps", voidFeatured() + `<div class="void-panel"><h2>Signing</h2><p>Select a valid certificate you own or are authorized to use. A certificate and matching provisioning profile are required.</p><button onclick="S.setup.paired?push({kind:'enterprise'}):push({kind:'voidcellular'})">Signing setup</button><button onclick="push({kind:'voidupdates'})">Automatic updates</button></div>`);
 VIEWS.home_featured=()=>{
   const entries=(voidLibrary.apps||[]).filter(a=>a.id!=="null-ios"), locked=voidBusy?"disabled":"";
   return `<section class="void-dash">
@@ -64,7 +70,7 @@ VIEWS.home_featured=()=>{
 };
 setTimeout(()=>voidCall("state"),1200);
 
-VIEWS.voidupdates=()=>pageHtml("Private updates", `
-  <div class="void-panel"><h2>Update on launch</h2><p>Enable automatic checks against your private GitHub repository. A dedicated read-only token stays on this iPhone. It is not uploaded to GitHub files or sent to this chat.</p>
-  ${voidLibrary.connected?`<p>${voidLibrary.autoUpdates?"Automatic updates enabled.":"GitHub connected for this session."}</p><button class="void-primary" onclick="voidCall('remember')">Enable automatic updates</button><button onclick="voidCall('disconnect')">Forget token</button>`:`<input id="voidToken" type="password" placeholder="Fine-grained GitHub token" autocomplete="off" autocapitalize="off" spellcheck="false"><label><input type="checkbox" id="voidRemember" checked> Save read-only token locally for automatic updates.</label><button class="void-primary" onclick="voidConnect()">Connect GitHub</button>`}
-  ${voidNote?`<p role="status">${esc(voidNote)}</p>`:""}</div><div class="void-panel"><h2>How it works</h2><p>Quit this app and run voidonline. Only a newer complete private release with a matching SHA-256 is installed. Your pairing and signing settings are preserved.</p></div>`);
+VIEWS.voidupdates=()=>pageHtml("Automatic updates", `
+  <div class="void-panel"><h2>Check GitHub on every launch</h2><p>Save a dedicated read-only token once. With mobile data on, running voidonline checks your private repository for a new verified release before opening the library.</p>
+  ${voidLibrary.autoUpdates?`<p>Automatic updates enabled.</p><button onclick="voidCall('disconnect')">Forget token</button>`:`<input id="voidUpdateToken" type="password" placeholder="Read-only GitHub token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="void-primary" ${voidBusy?"disabled":""} onclick="voidEnableUpdates()">Enable automatic updates</button><p>Token is saved only on this iPhone.</p>`}
+  ${voidNote?`<p role="status">${esc(voidNote)}</p>`:""}</div><div class="void-panel"><h2>Updates without reinstalling</h2><p>New GitHub commits trigger a packaged release. Quit V0ID.ONLINE and run voidonline; the shell reports your installed build, GitHub check and update result. Your pairing and signing settings stay intact. If a session is already active, close it before installing a newer build.</p></div>`);

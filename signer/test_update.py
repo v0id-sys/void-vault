@@ -1,4 +1,5 @@
-import pathlib,sys,tempfile,unittest,zipfile
+import contextlib, hashlib, io, json, pathlib,sys,tempfile,unittest,zipfile
+from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path("dist/V0ID.ONLINE/app")))
 from baristore import auto_update as u
 
@@ -37,3 +38,64 @@ class UpdateTest(unittest.TestCase):
         self.assertIn("Verifying your existing device trust",(base/"cellular_pairing.py").read_text())
         self.assertIn("#ff4c55",(base/"page/base.css").read_text())
         self.assertTrue((base/"auto_update.py").is_file())
+
+    def make_home(self,d):
+        home=pathlib.Path(d)
+        current=home/"app";current.mkdir()
+        (current/"build-number").write_text("5")
+        (home/u.TOKEN_NAME).write_text("example-read-only-token")
+        (home/"pairing").write_text("keep pairing data")
+        (home/"certificate").write_text("keep certificate data")
+        return home
+    def test_checks_every_launch_and_preserves_existing_data(self):
+        with tempfile.TemporaryDirectory() as d:
+            home=self.make_home(d)
+            z=home/"fixture.zip";self.zip(z,6)
+            data=z.read_bytes()
+            asset={"name":"V0ID.ONLINE.zip","state":"uploaded","size":len(data),"digest":"sha256:"+hashlib.sha256(data).hexdigest(),"id":42}
+            releases=[{"tag_name":"void-online-preview-6","assets":[asset]}]
+            def request(token,opener,path,accept):
+                self.assertEqual(token,"example-read-only-token")
+                return io.BytesIO(data if "/releases/assets/" in path else json.dumps(releases).encode())
+            with patch.object(u,"github_request",side_effect=request) as calls,patch.object(u,"running",return_value=False),contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(u.check(home),"updated")
+                self.assertEqual(u.check(home),"current")
+                self.assertEqual(calls.call_count,3)
+            self.assertIn("checking private GitHub releases",out.getvalue())
+            self.assertIn("updated to build 6",out.getvalue())
+            self.assertNotIn("example-read-only-token",out.getvalue())
+            self.assertEqual((home/"app/build-number").read_text(),"6")
+            self.assertEqual((home/"app.old/build-number").read_text(),"5")
+            self.assertEqual((home/"pairing").read_text(),"keep pairing data")
+            self.assertEqual((home/"certificate").read_text(),"keep certificate data")
+    def test_running_session_still_checks_but_defers_replacement(self):
+        with tempfile.TemporaryDirectory() as d:
+            home=self.make_home(d)
+            releases=[{"tag_name":"void-online-preview-6","assets":[{"name":"V0ID.ONLINE.zip","state":"uploaded","size":100,"digest":"sha256:"+"1"*64,"id":42}]}]
+            with patch.object(u,"fetch_releases",return_value=releases) as fetch,patch.object(u,"running",return_value=True),patch.object(u,"github_request") as download:
+                self.assertEqual(u.check(home),"deferred")
+                fetch.assert_called_once()
+                download.assert_not_called()
+            self.assertEqual((home/"app/build-number").read_text(),"5")
+    def test_no_saved_token_prints_action_without_network(self):
+        with tempfile.TemporaryDirectory() as d:
+            home=self.make_home(d)
+            (home/u.TOKEN_NAME).unlink()
+            with patch.object(u,"fetch_releases") as fetch,contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(u.check(home),"not_connected")
+                fetch.assert_not_called()
+                self.assertIn("Automatic updates",output.getvalue())
+    def test_bad_digest_keeps_old_build(self):
+        with tempfile.TemporaryDirectory() as d:
+            home=self.make_home(d)
+            data=b"untrusted data"
+            releases=[{"tag_name":"void-online-preview-6","assets":[{"name":"V0ID.ONLINE.zip","state":"uploaded","size":len(data),"digest":"sha256:"+"1"*64,"id":42}]}]
+            with patch.object(u,"fetch_releases",return_value=releases),patch.object(u,"running",return_value=False),patch.object(u,"github_request",return_value=io.BytesIO(data)):
+                self.assertEqual(u.check(home),"unavailable")
+            self.assertEqual((home/"app/build-number").read_text(),"5")
+            self.assertFalse(list(home.glob("update-*.zip")))
+    def test_update_setup_is_visible_before_pairing(self):
+        base=pathlib.Path("dist/V0ID.ONLINE/app/baristore")
+        self.assertIn(">Automatic updates</button>",(base/"page/setup.js").read_text())
+        self.assertIn('voidCall("enable_updates",{token})',(base/"page/store.js").read_text())
+        self.assertIn("auto_update.fetch_releases(candidate.token)",(base/"private_library.py").read_text())

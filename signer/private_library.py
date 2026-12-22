@@ -61,8 +61,25 @@ def request(handler, req):
             v.sync()
             if req.get("remember") is True:
                 state.write_private(state.path(auto_update.TOKEN_NAME), v.token)
+        elif action == "enable_updates":
+            token=req.get("token")
+            candidate=github.Vault(v.root, v.files)
+            candidate.set_token(token)
+            try:
+                auto_update.fetch_releases(candidate.token)
+            except Exception:
+                raise github.VaultError("Cannot read your private GitHub releases. Check the token and repository permissions.")
+            state.write_private(state.path(auto_update.TOKEN_NAME), candidate.token)
+            v.set_token(candidate.token)
+            v.latest.clear()
+            v.errors.clear()
+            v.catalog_error=""
         elif action == "remember":
             if not v.token: raise github.VaultError("Connect GitHub first.")
+            try:
+                auto_update.fetch_releases(v.token)
+            except Exception:
+                raise github.VaultError("Cannot read your private GitHub releases. Check token permissions.")
             state.write_private(state.path(auto_update.TOKEN_NAME), v.token)
         elif action == "disconnect":
             try: os.remove(state.path(auto_update.TOKEN_NAME))

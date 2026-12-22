@@ -8,6 +8,7 @@ import stat
 import tempfile
 import time
 import urllib.request
+import urllib.error
 import zipfile
 from pathlib import Path, PurePosixPath
 from .github_catalog import SafeRedirect
@@ -89,34 +90,56 @@ def running(home):
             return r.status==200
     except Exception: return False
 
+def github_request(token, opener, path, accept):
+    return opener.open(urllib.request.Request("https://api.github.com"+path,headers={
+        "Authorization":"Bearer "+token,"Accept":accept,
+        "User-Agent":"V0ID-ONLINE-Updater","X-GitHub-Api-Version":"2022-11-28"
+    }),timeout=12)
+
+def fetch_releases(token, opener=None):
+    """Verify read access to the private repository; never expose its token."""
+    opener = opener or urllib.request.build_opener(SafeRedirect())
+    with github_request(token,opener,f"/repos/{REPO}/releases?per_page=50","application/vnd.github+json") as r:
+        data=r.read(2*1024*1024+1)
+    if len(data)>2*1024*1024: raise ValueError("Release list too large.")
+    releases=json.loads(data)
+    if not isinstance(releases,list): raise ValueError("Invalid release list.")
+    return releases
+
+def installed_number(home):
+    try: return int((home/"app"/"build-number").read_text())
+    except (OSError, ValueError): return 0
+
 def check(home):
+    """Check GitHub on every normal launch; never replace code in a running session."""
     home=Path(home)
     token=read_token(home)
-    if not token or running(home): return
     current=home/"app"
     old=home/"app.old"
-    stage=home/"app.new"
     if not current.exists() and old.exists(): old.rename(current)
-    try: number=int((current/"build-number").read_text())
-    except (OSError, ValueError): number=0
+    number=installed_number(home)
+    if not token:
+        print(f"V0ID.ONLINE build {number}: automatic updates not connected. Open Automatic updates and save your read-only GitHub token.")
+        return "not_connected"
+    print(f"V0ID.ONLINE build {number}: checking private GitHub releases…",flush=True)
     opener=urllib.request.build_opener(SafeRedirect())
-    def req(path, accept):
-        return opener.open(urllib.request.Request("https://api.github.com"+path,headers={
-          "Authorization":"Bearer "+token,"Accept":accept,
-          "User-Agent":"V0ID-ONLINE-Updater","X-GitHub-Api-Version":"2022-11-28"
-        }),timeout=12)
     archive=None
+    stage=None
+    lock=home/"update-install.lock"
+    locked=False
     try:
-        with req(f"/repos/{REPO}/releases?per_page=50","application/vnd.github+json") as r:
-            data=r.read(2*1024*1024+1)
-        if len(data)>2*1024*1024: raise ValueError()
-        candidate=select_release(json.loads(data),number)
-        if not candidate:return
+        candidate=select_release(fetch_releases(token,opener),number)
+        if not candidate:
+            print(f"V0ID.ONLINE: no newer verified release; opening build {number}.")
+            return "current"
         new_number,asset=candidate
-        print(f"V0ID.ONLINE: downloading build {new_number}…")
+        if running(home):
+            print(f"V0ID.ONLINE: build {new_number} available. Close the current session completely, then run voidonline again to install it.")
+            return "deferred"
+        print(f"V0ID.ONLINE: downloading build {new_number}…",flush=True)
         fd,p=tempfile.mkstemp(prefix="update-",suffix=".zip",dir=home);archive=Path(p)
         h=hashlib.sha256();count=0;end=time.monotonic()+45
-        with os.fdopen(fd,"wb") as out, req(f"/repos/{REPO}/releases/assets/{asset['id']}","application/octet-stream") as r:
+        with os.fdopen(fd,"wb") as out, github_request(token,opener,f"/repos/{REPO}/releases/assets/{asset['id']}","application/octet-stream") as r:
             while True:
                 data=r.read(128*1024)
                 if not data: break
@@ -124,17 +147,47 @@ def check(home):
                 if count>asset["size"] or time.monotonic()>end: raise ValueError()
                 h.update(data);out.write(data)
         if count!=asset["size"] or "sha256:"+h.hexdigest()!=asset["digest"]: raise ValueError()
-        remove_tree(stage);stage.mkdir(mode=0o700)
+        # Each attempt has its own staging directory; only a short atomic code swap is serialized.
+        stage=Path(tempfile.mkdtemp(prefix="update-stage-",dir=home))
         unpack_app(archive,stage,new_number)
-        if running(home): raise ValueError()
+        try:
+            lock.mkdir(mode=0o700)
+            locked=True
+        except FileExistsError:
+            # An interrupted process may have left the empty directory behind.
+            try:
+                if time.time()-lock.stat().st_mtime>120:
+                    lock.rmdir()
+                    lock.mkdir(mode=0o700)
+                    locked=True
+            except OSError:
+                pass
+            if not locked:
+                print("V0ID.ONLINE: another update is installing; try again after it finishes.")
+                return "deferred"
+        if installed_number(home)>=new_number:
+            print("V0ID.ONLINE: the newer build is already installed.")
+            return "current"
+        if running(home):
+            print(f"V0ID.ONLINE: build {new_number} is available. Close the current session and relaunch to install.")
+            return "deferred"
         remove_tree(old);current.rename(old)
         try: stage.rename(current)
         except BaseException:
             old.rename(current);raise
         # Retain previous build until next successful update. Only code, not credentials.
         print(f"V0ID.ONLINE: updated to build {new_number}.")
+        return "updated"
+    except urllib.error.HTTPError as e:
+        if e.code in (401,403,404):
+            print("V0ID.ONLINE: GitHub access failed. Check the saved token and repository access; opening installed build.")
+        else:
+            print("V0ID.ONLINE: GitHub unavailable; opening installed build.")
+        return "unavailable"
     except Exception:
-        print("V0ID.ONLINE: update unavailable; opening installed build.")
+        print("V0ID.ONLINE: update unavailable or failed verification; opening installed build.")
+        return "unavailable"
     finally:
+        if locked: lock.rmdir()
         if archive is not None and archive.exists():archive.unlink()
-        remove_tree(stage)
+        if stage is not None: remove_tree(stage)

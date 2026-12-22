@@ -2,12 +2,6 @@ name: Build private V0ID.ONLINE signer
 on:
   push:
     branches: [main]
-    paths:
-      - 'signer/**'
-      - 'bundled/**'
-      - 'tools/build_signer.py'
-      - 'catalog.json'
-      - '.github/workflows/signer.yml'
   workflow_dispatch:
 permissions:
   contents: read
