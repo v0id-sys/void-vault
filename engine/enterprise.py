@@ -166,10 +166,12 @@ def _fits(plist, cert, expires, udid):
     listed = plist.get("DeveloperCertificates")
     if not isinstance(listed, list) or not any(bytes(c) == cert for c in listed if isinstance(c, (bytes, bytearray))):
         raise EnterpriseError("The profile was not made for this certificate.")
-    if expires and expires < time.time():
+    if not expires or expires <= time.time():
         raise EnterpriseError("The profile has expired.")
     devices = plist.get("ProvisionedDevices")
-    if plist.get("ProvisionsAllDevices") is not True and not (isinstance(devices, list) and udid in devices):
+    normalize = lambda v: v.replace("-", "").lower() if isinstance(v, str) else ""
+    if plist.get("ProvisionsAllDevices") is not True and not (normalize(udid) and isinstance(devices, list) and
+            any(normalize(x) == normalize(udid) for x in devices)):
         raise EnterpriseError("The profile does not include this device.")
 
 

@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.nullipa.outputs.build }}
+      game_tag: ${{ steps.nullipa.outputs.game_tag }}
       tor_tag: ${{ steps.nullipa.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +44,7 @@ jobs:
           python tools/build_signer.py dist
           for file in dist/V0ID.ONLINE/app/baristore/page/*.js; do node --check "$file"; done
           python tools/check_layout.py
+          python tools/check_ipa_review.py
           python -m unittest discover -s signer -p 'test_*.py' -v
           (cd dist && sha256sum V0ID.ONLINE.zip v0id-update.zip > SHA256SUMS.txt)
       - if: always() && steps.nullipa.outputs.build == 'yes'
@@ -78,7 +80,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          GAME_TAG: ${{ needs.build.outputs.game_tag }}
           NULL_TAG: ${{ needs.build.outputs.tor_tag }}
           TAG: void-online-preview-${{ github.run_number }}
         run: |
-          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "[NULL $NULL_TAG] Self-contained signer with local Help, refreshed app library and settings. V0ID.ONLINE automatically refreshes the latest verified Tor IPA on launch and while open. Install NULL and Install ARES open signing review for verified public builds. No legacy relay IPA or version picker. A pending release will download when available. Device testing pending."
+          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "[NULL $NULL_TAG] [ARES $GAME_TAG] Verified fallback for both Install buttons when the GitHub API is unavailable. Includes signing profile checks and new library logos. Physical device testing pending."

@@ -2,7 +2,7 @@
 import os
 import threading
 from pathlib import Path
-from . import github_catalog as github, icons, state, play_bundle, auto_update
+from . import release_index, github_catalog as github, icons, state, play_bundle, auto_update
 from .app import TaskError
 from .sign import bundle
 
@@ -26,7 +26,9 @@ def status():
         return {"updating":_running,"notice":_notice}
 
 def refresh(app=None):
-    return play_bundle.refresh(github.GitHub(""),github.inspect_ipa,root(),app)
+    gh=github.GitHub("")
+    releases=release_index.listing(gh,play_bundle.REPO,app)
+    return play_bundle.refresh(gh,github.inspect_ipa,root(),app,releases=releases)
 
 def start():
     """Return immediately so large IPAs never block Vault's UI or signing task."""
@@ -39,8 +41,8 @@ def start():
             refresh()
         except play_bundle.Invalid as e:
             note=str(e)
-        except Exception:
-            note="Could not check ARES. Automatic checks will retry."
+        except Exception as e:
+            note=release_index.failure("ARES",e)
         finally:
             with _lock:
                 _running, _notice = False, note
@@ -80,7 +82,7 @@ def fetch(app):
         return "ARES "+info.version
     except TaskError: raise
     except play_bundle.Invalid as e: raise TaskError(str(e)) from None
-    except Exception:
-        raise TaskError("Could not verify the latest ARES release. Check mobile data and retry.") from None
+    except Exception as e:
+        raise TaskError(release_index.failure("ARES",e)) from None
     finally:
         partial.unlink(missing_ok=True)

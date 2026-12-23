@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>NULL</title>
+  <g fill="none" stroke="#81e3ff" stroke-width="13">
+    <path d="M31 109a57 57 0 0 1 78-78M129 51a57 57 0 0 1-78 78"/>
+  </g>
+  <path fill="#e0f8ff" d="M54 108V52h13l26 33V52h13v56H93L67 75v33z"/>
+  <path fill="#81e3ff" d="m37 117-17 17 8 8 17-17zm86-74 17-17-8-8-17 17z"/>
+</svg>

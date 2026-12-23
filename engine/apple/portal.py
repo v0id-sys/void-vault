@@ -273,22 +273,22 @@ class Portal:
         for c in self.certificates(team):
             content = _content(c)
             try:
-                if spki_matches(der.cert_info(content).spki, modulus):
+                info = der.cert_info(content)
+                if info.not_after and info.not_after > time.time() and spki_matches(info.spki, modulus):
                     return DevCert.listed(c, content, key)
             except ValueError:
                 pass
         machine_id = str(uuid.uuid4()).upper()
-        submitted = self.call("submitDevelopmentCSR", team, {"csrContent": build_csr(key),
-                                                             "machineName": MACHINE_NAME, "machineId": machine_id})
-        request = submitted.get("certRequest") if isinstance(submitted.get("certRequest"), dict) else {}
-        request_id = _s(request, "certRequestId")
+        self.call("submitDevelopmentCSR", team, {"csrContent": build_csr(key),
+                                           "machineName": MACHINE_NAME, "machineId": machine_id})
         for c in self.certificates(team):
             content = _content(c)
             try:
-                matches_key = spki_matches(der.cert_info(content).spki, modulus)
+                info = der.cert_info(content)
+                matches_key = spki_matches(info.spki, modulus)
             except ValueError:
                 matches_key = False
-            if (request_id and _s(c, "certificateId") == request_id) or matches_key:
+            if matches_key and info.not_after and info.not_after > time.time():
                 cert = DevCert.listed(c, content, key)
                 cert.machine_id = cert.machine_id or machine_id
                 log("portal: new certificate")

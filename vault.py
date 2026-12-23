@@ -72,7 +72,7 @@ class GitHub:
         if self.token: headers["Authorization"]="Bearer "+self.token
         req=Request(API+path,headers=headers)
         try:
-            return self.opener.open(req, timeout=90)
+            return self.opener.open(req, timeout=getattr(self,"request_timeout",90))
         except HTTPError as e:
             if e.code in (401, 403, 404):
                 raise VaultError(f"GitHub {e.code}: check token, repository access and read-only Actions/Contents permissions.") from None

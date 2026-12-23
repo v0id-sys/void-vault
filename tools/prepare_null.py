@@ -6,6 +6,7 @@ import sys
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE))
 from signer import null_bundle as channel
+from signer import play_bundle as games
 import vault
 
 def emit(name,value):
@@ -22,12 +23,22 @@ def main():
         emit("tag","pending")
         return
     tag,size,sha=channel.newest(releases)
+    games_list=gh.json("/repos/"+games.REPO+"/releases?per_page=100")
+    rid,game_tag,asset,game_size,game_hash=games.newest(games_list)
+    def record(tag,name,size,digest,rid):
+        return {"tag_name":tag,"id":rid,"assets":[{"name":name,"state":"uploaded","size":size,"digest":"sha256:"+digest}]}
+    root=BASE/"bundled"
+    root.mkdir(exist_ok=True)
+    index={channel.REPO:record(tag,channel.ASSET,size,sha,next(r["id"] for r in releases if r["tag_name"]==tag)),
+           games.REPO:record(game_tag,asset,game_size,game_hash,rid)}
+    (root/"releases.json").write_text(json.dumps(index))
+    emit("game_tag",game_tag)
     if scheduled:
         prior=gh.json("/repos/v0id-sys/void-vault/releases?per_page=50")
         latest=max((r for r in prior if not r.get("draft") and not r.get("prerelease")
                     and r["tag_name"].startswith("void-online-preview-") and r["tag_name"].split("-")[-1].isdigit()),
                    key=lambda r:int(r["tag_name"].split("-")[-1]),default={})
-        if f"[NULL {tag}]" in (latest.get("body") or ""):
+        if f"[NULL {tag}] [ARES {game_tag}]" in (latest.get("body") or ""):
             emit("build","no")
             return
     if size<=17*1024*1024:

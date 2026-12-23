@@ -68,7 +68,7 @@ function voidFeature(game) {
   const details=f.available?[f.version?"v"+f.version:"",f.build?"Build "+f.build:"",voidSize(f.bytes)].filter(Boolean).join(" · "):"";
   const notice=f.updating?"Checking release…":f.notice || (f.available?"":"No verified release cached");
   return `<article class="void-feature ${game?"void-play-feature":"void-null-feature"}" aria-label="${name}">
-    <div class="void-hero-copy"><h3>${name}</h3><p>${game?"PC game runtime":"Private Tor browser"}</p>
+    <div class="void-hero-copy"><h3>${name}</h3><p>${game?"PC game emulator":"Private Tor browser"}</p>
     ${details?`<div class="void-meta">${esc(details)}</div>`:""}
     <button class="void-primary" ${locked?"disabled":""} onclick="${game?"voidInstallPlay":"voidInstallNull"}()">${ic("dl")}${f.updating?"Checking…":"Install "+name}</button></div>
     ${notice?`<div class="void-state" role="status">${esc(notice)}</div>`:""}

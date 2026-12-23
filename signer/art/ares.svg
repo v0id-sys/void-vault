@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>ARES PC emulator</title>
+  <path fill="#ff675b" fill-rule="evenodd" d="M23 25h110a11 11 0 0 1 11 11v65a11 11 0 0 1-11 11H23a11 11 0 0 1-11-11V36a11 11 0 0 1 11-11zm1 11v58h108V36zM60 112h36l4 12h12v8H44v-8h12z"/>
+  <path fill="#ffe4da" d="M46 85 71 44h13l25 41H95L77.5 56 60 85zm24 0 7.5-13L85 85z"/>
+  <path fill="#ff9473" stroke="#241519" stroke-width="6" d="M97 91c-9 0-14 6-16 15l-5 22c-2 12 10 17 18 8l8-9h25l9 9c8 9 20 4 17-8l-5-22c-2-9-7-15-16-15z"/>
+  <path stroke="#241519" stroke-width="5" d="M91 109h16m-8-8v16"/>
+  <g fill="#241519"><circle cx="128" cy="113" r="3.7"/><circle cx="137" cy="105" r="3.7"/></g>
+</svg>

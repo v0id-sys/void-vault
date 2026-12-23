@@ -3,6 +3,7 @@ length + XML plist, opened with the RSDCheckin exchange. On top: AFC,
 installation_proxy, house_arrest, misagent, heartbeat and lockdown GetValue."""
 
 import os
+import re
 import plistlib
 import struct
 import threading
@@ -237,6 +238,24 @@ def install(session, ipa, progress):
         done.set()
 
 
+def installation_error(reply):
+    """Surface iOS verification status even when it is only present in a nested error."""
+    reason = str(reply.get("Error") or "error")
+    detail = str(reply.get("ErrorDescription") or "")
+    match = re.search(r"(?i)\b0xe800[0-9a-f]{4}\b", str(reply))
+    code = match.group(0).lower() if match else ""
+    if not code:
+        raw = reply.get("ErrorCode")
+        if type(raw) is int and (raw & 0xffff0000) == 0xe8000000:
+            code = hex(raw & 0xffffffff)
+    hint = {"0xe8008015":"No valid provisioning profile. Check the App ID, certificate and device.",
+            "0xe8008016":"An entitlement is not allowed by this profile.",
+            "0xe8008018":"The signing identity is no longer valid. Check Certificates."}.get(code, "")
+    if not hint and "verification" in reason.lower():
+        hint = "iOS rejected the app during verification."
+    return "install failed: " + " ".join(x for x in (reason, code if code not in detail.lower() else "", hint, detail) if x)
+
+
 def _install(session, ipa, progress):
     """Uploads the IPA at `ipa` (read from the file a piece at a time) to
     /PublicStaging and installs it as a developer package."""
@@ -276,8 +295,7 @@ def _install(session, ipa, progress):
                     log("install: lost installation_proxy reply after %.1f s: %s" % (time.monotonic() - started, e))
                     raise InstallUnconfirmed("Could not confirm installation. Check the device before retrying.") from e
                 if "Error" in reply:
-                    raise ServiceError("install failed: %s %s" % (reply.get("Error") or "error",
-                                                                   reply.get("ErrorDescription") or ""))
+                    raise ServiceError(installation_error(reply))
                 status = reply.get("Status") or ""
                 if status != last_status and isinstance(status, str) and status.isascii() and status.isalpha():
                     log("install: iOS %s after %.1f s" % (status[:64], time.monotonic() - started))

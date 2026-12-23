@@ -33,9 +33,9 @@ def build(out):
         data=(ROOT/"signer"/source).read_text()
         if source.endswith(".css"):
             for title in ("null", "ares"):
-                image=(ROOT/"signer"/"art"/(title+".webp")).read_bytes()
-                assert image[:4]==b"RIFF" and image[8:12]==b"WEBP"
-                data=data.replace("@"+title+"-art@", "data:image/webp;base64,"+base64.b64encode(image).decode())
+                image=(ROOT/"signer"/"art"/(title+".svg")).read_bytes()
+                assert image.startswith(b"<svg ") and b"<script" not in image and b"href=" not in image
+                data=data.replace("@"+title+"-art@", "data:image/svg+xml;base64,"+base64.b64encode(image).decode())
         p.write_text(p.read_text()+"\n"+data)
     for p in engine.rglob("*"):
         if p.suffix in (".py",".html",".css",".js",".json"):
@@ -47,7 +47,7 @@ def build(out):
     source=re.sub(r"DEFAULT_CATALOG = \{.*?\n\}", "DEFAULT_CATALOG = "+repr(json.loads((ROOT/"catalog.json").read_text())),source,flags=re.S)
     (engine/"github_catalog.py").write_text(source)
     shutil.copyfile(ROOT/"signer/private_library.py",engine/"private_library.py")
-    for name in ("cellular_pairing.py","auto_update.py","discovery.py","shortcut.py","device_delete.py","null_release.py","null_bundle.py","play_release.py","play_bundle.py"):
+    for name in ("cellular_pairing.py","auto_update.py","discovery.py","shortcut.py","device_delete.py","release_index.py","null_release.py","null_bundle.py","play_release.py","play_bundle.py"):
         shutil.copyfile(ROOT/"signer"/name,engine/name)
     # Build with a real Tor release when available. Never include the former relay IPA.
     featured=engine/"featured";featured.mkdir()
@@ -55,6 +55,9 @@ def build(out):
     sys.path.insert(0,str(ROOT))
     from signer import null_bundle
     from vault import inspect_ipa
+    index=ROOT/"bundled"/"releases.json"
+    if index.is_file():
+        shutil.copyfile(index,featured/"releases.json")
     seed=null_bundle.current([ROOT/"bundled"])
     if seed:
         meta,ipa=seed

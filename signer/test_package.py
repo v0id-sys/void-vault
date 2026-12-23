@@ -37,7 +37,7 @@ class PackageTest(unittest.TestCase):
         self.assertIn("VIEWS.help=", (base/"page/store.js").read_text())
         self.assertNotIn("repository: barismd",pathlib.Path(".github/workflows/signer.yml").read_text())
         self.assertIn("Copyright",pathlib.Path("engine/LICENSE").read_text())
-        self.assertIn("data:image/webp;base64,", (base/"page/screens.css").read_text())
+        self.assertIn("data:image/svg+xml;base64,", (base/"page/screens.css").read_text())
     def test_existing_user_shortcut(self):
         import runpy
         shortcut=runpy.run_path(str(DIST/"V0ID.ONLINE/app/baristore/shortcut.py"))
