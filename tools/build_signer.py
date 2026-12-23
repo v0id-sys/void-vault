@@ -95,6 +95,28 @@ def build(upstream, out):
     replace(p,'id="entpass" type="text"','id="entpass" type="password"')
     replace(p,'<div class="btns"><button class="btn" onclick="useEnterprise()">','<div class="card" style="padding:12px"><label><input type="checkbox" id="voidCertAuth"> I own this certificate or have explicit permission to use it on this device.</label></div><div class="btns"><button class="btn" onclick="useEnterprise()">')
     replace(p,'profile: p.profile });','profile: p.profile, authorized: document.getElementById("voidCertAuth")?.checked === true });')
+    # ARES must retain its built-in debugger; default to sharing the main profile
+    # to conserve App IDs, with the signer's normal per-extension fallback.
+    replace(engine/"app.py", '        """Everything before the device: App IDs, profiles, the signing."""',
+            '        """Everything before the device: App IDs, profiles, the signing."""\n'
+            '        if bundle.peek(ipa).id == "io.v0idsys.play":\n'
+            '            opts.increased_memory = True\n'
+            '            opts.remove_extensions = False\n'
+            '            if job.enterprise is not None and job.enterprise.entitlements.get("get-task-allow") is not True:\n'
+            '                raise TaskError("ARES requires a development profile that permits JIT debugging.")')
+    replace(engine/"install.py", '    increased_memory = profiles[main.dir][2].get(INCREASED_MEMORY) is True',
+            '    increased_memory = profiles[main.dir][2].get(INCREASED_MEMORY) is True\n'
+            '    if main.id == "io.v0idsys.play":\n'
+            '        if not increased_memory:\n'
+            '            raise InstallError("Apple did not grant Memory+ for ARES. Choose another App ID or retry signing.")\n'
+            '        if profiles[main.dir][2].get("get-task-allow") is not True:\n'
+            '            raise InstallError("The ARES profile does not allow debugger attachment.")')
+    replace(engine/"page"/"store.js", '  copyDefaults(p.ipa, p);',
+            '  copyDefaults(p.ipa, p);\n'
+            '  if (p.ipa.bundle_id === "io.v0idsys.play") {\n'
+            '    p.opts.increased_memory = true; p.opts.remove_extensions = false;\n'
+            '    if (p.ipa.info?.extensions) p.opts.main_profile = true;\n'
+            '  }')
     # New dashboard replaces the upstream featured view; remaining device setup uses a custom palette.
     p=engine/"page"/"store.js";p.write_text(p.read_text()+"\n"+(ROOT/"signer/private_library.js").read_text())
     p=engine/"page"/"base.css";p.write_text(p.read_text()+"\n"+(ROOT/"signer/private_library.css").read_text())
@@ -171,4 +193,5 @@ def build(upstream, out):
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument("upstream",type=pathlib.Path);parser.add_argument("out",type=pathlib.Path)
     a=parser.parse_args();a.out.mkdir(exist_ok=True,parents=True);build(a.upstream,a.out)
+
 

@@ -79,7 +79,7 @@ function voidPlayFeatured(){
   const locked=f.updating || (S?.task&&!S.task.done);
   const version=f.available?"Version "+esc(f.version)+" · Build "+esc(f.build):"PC game runtime for iPhone";
   const summary=f.updating?"Checking and updating ARES…":f.notice?esc(f.notice):
-      voidLibrary.paused?"Auto-updates paused. Install checks GitHub.":f.available?"Verified device build · single App ID":"Waiting for the ARES runtime build.";
+      voidLibrary.paused?"Auto-updates paused. Install checks GitHub.":f.available?"Verified device build · Memory+ signing":"Waiting for the ARES runtime build.";
   return `<section class="void-feature void-play-feature">
     <div class="void-feature-meta"><span>ARES</span><span class="void-live"><i class="${f.available&&!f.notice?"":"offline"}"></i> Runtime</span></div>
     <div class="void-feature-main"><div class="void-null-icon void-play-icon" aria-hidden="true">A<span>.</span></div><div><h2>ARES</h2><p>${version}</p></div></div>
@@ -173,3 +173,4 @@ document.addEventListener("visibilitychange",()=>{
     }
   }
 });
+

@@ -71,8 +71,31 @@ def inspect(path, asset, inspector):
         with archive.open("Payload/Madeira.app/Madeira") as f:
             if f.read(8) != bytes.fromhex("cffaedfe0c000001"):
                 raise Invalid("ARES executable is not ARM64.")
-        if any(any(part.endswith((".appex", ".app")) for part in name.split("/")[2:]) for name in archive.namelist()):
-            raise Invalid("ARES single-ID package unexpectedly contains extensions.")
+        names = archive.namelist()
+        if any(any(part.endswith(".app") for part in name.split("/")[2:]) for name in names):
+            raise Invalid("ARES unexpectedly contains a nested app.")
+        extensions = {"/".join(parts[:i+1]) for name in names
+                      for parts in [name.split("/")] for i in range(2, len(parts))
+                      if parts[i].endswith(".appex")}
+        helper = "Payload/Madeira.app/PlugIns/MadeiraJITHelper.appex"
+        version = tuple(map(int, info["version"].split(".")))
+        if version >= (1, 1, 0):
+            if extensions != {helper}:
+                raise Invalid("ARES package must contain exactly its built-in JIT helper.")
+            try:
+                details = plistlib.loads(archive.read(helper + "/Info.plist"))
+                identifier = details["CFBundleIdentifier"]
+                executable = details["CFBundleExecutable"]
+                if (not identifier.startswith(BUNDLE + ".") or "/" in executable or
+                    not executable or executable in (".", "..")):
+                    raise ValueError()
+                with archive.open(helper + "/" + executable) as f:
+                    if f.read(8) != bytes.fromhex("cffaedfe0c000001"):
+                        raise ValueError()
+            except (KeyError, ValueError, TypeError, OSError, AttributeError):
+                raise Invalid("ARES JIT helper has an invalid identity or executable.") from None
+        elif extensions:
+            raise Invalid("Legacy ARES package unexpectedly contains extensions.")
         for resource in ("prefix-template.tar.gz", "arm64ec-windows/xtajit64.dll", "x86_64-vcruntime/vcruntime140.dll"):
             if "Payload/Madeira.app/"+resource not in archive.namelist():
                 raise Invalid("ARES compatibility runtime is incomplete.")
@@ -133,3 +156,4 @@ def refresh(gh, inspector, root, app=None, *, releases=None):
             return rec,target
         finally:
             partial.unlink(missing_ok=True)
+

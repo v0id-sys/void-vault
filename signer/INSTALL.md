@@ -61,7 +61,7 @@ Anonymous mode scans public releases and default-branch repository files, not Ac
 
 The bundle is selected by GitHub build number and attempt. Vault verifies file size, SHA-256, app identity, ARM64 package and Tor metadata. GitHub checks twice an hour for new releases and rebuilds the Vault ZIP when needed. For compatibility with the existing updater, IPAs over 17 MiB are fetched by Vault separately. No manual version choice is required.
 
-**Install ARES** works the same way: its latest public developer preview is checked on launch, every five minutes while foregrounded, and whenever Install is pressed. The unsigned ARM64 IPA is downloaded and verified directly into your local signing review. There is no separate file download, GitHub login or old-version picker. The game runtime is experimental and Steam login and commercial game execution are not available yet.
+**Install ARES** works the same way: its latest public developer preview is checked on launch, every five minutes while foregrounded, and whenever Install is pressed. The unsigned ARM64 IPA is downloaded and verified directly into your local signing review. There is no separate file download, GitHub login or old-version picker. The build includes Steam authentication and the Windows compatibility runtime, but physical-device gameplay and sign-in still need verification. ARES 1.1 keeps its embedded JIT helper, defaults to the main profile to save an App ID, and asks Apple for Memory+. The installer refuses a development profile if Memory+ or debugger attachment is unavailable.
 
 ## JIT and limits
 JIT is for compatible, development-signed apps with appropriate debugging entitlements on your paired device. From My Apps, choose an app and its JIT action. On iOS 27 the debugging session may need a-Shell running in the background for the app's lifetime.
@@ -74,3 +74,4 @@ The bootstrap enables automatic updates immediately, without a token in public m
 Every successful main-branch signer build publishes a private release. Allow the Actions workflow to finish before testing a new version. Manual installation remains supported using the verified release ZIP.
 
 This is a local app interface running through a-Shell rather than a standalone signed native IPA. The physical iPhone installation, mobile data pairing and signing flows still need device testing.
+

@@ -9,7 +9,7 @@ from unittest.mock import Mock
 from signer import play_bundle as p
 from vault import inspect_ipa, VaultError
 
-def fixture(version="1.0.0", bundle=p.BUNDLE, platform="iPhoneOS", cpu=bytes.fromhex("cffaedfe0c000001")):
+def fixture(version="1.0.0", bundle=p.BUNDLE, platform="iPhoneOS", cpu=bytes.fromhex("cffaedfe0c000001"), helper=False):
     out = io.BytesIO()
     with zipfile.ZipFile(out,"w") as z:
         z.writestr("Payload/Madeira.app/Info.plist",plistlib.dumps({
@@ -20,6 +20,10 @@ def fixture(version="1.0.0", bundle=p.BUNDLE, platform="iPhoneOS", cpu=bytes.fro
         z.writestr("Payload/Madeira.app/Madeira",cpu+b"fixture")
         for resource in ("prefix-template.tar.gz","arm64ec-windows/xtajit64.dll","x86_64-vcruntime/vcruntime140.dll"):
             z.writestr("Payload/Madeira.app/"+resource,b"fixture")
+        if helper:
+            h = "Payload/Madeira.app/PlugIns/MadeiraJITHelper.appex/"
+            z.writestr(h+"Info.plist",plistlib.dumps({"CFBundleIdentifier": p.BUNDLE+".jithelper","CFBundleExecutable":"MadeiraJITHelper"}))
+            z.writestr(h+"MadeiraJITHelper",bytes.fromhex("cffaedfe0c000001")+b"fixture")
     return out.getvalue()
 
 def release(data, rid=10, tag="ares-build-1-1", version="1.0.0"):
@@ -60,6 +64,16 @@ class PlayBundleTest(unittest.TestCase):
             gh.json.return_value=[release(data),dict(release(data,11),assets=[])]
             with self.assertRaises(p.Invalid): p.refresh(gh,inspect_ipa,root)
 
+    def test_new_phone_only_helper_is_required(self):
+        with tempfile.TemporaryDirectory() as d:
+            file=pathlib.Path(d)/"ares.ipa"
+            file.write_bytes(fixture(version="1.1.0", helper=True))
+            self.assertEqual(p.inspect(file,"Ares-1.1.0.ipa",inspect_ipa)["version"],"1.1.0")
+            file.write_bytes(fixture(version="1.1.0"))
+            with self.assertRaises(p.Invalid): p.inspect(file,"Ares-1.1.0.ipa",inspect_ipa)
+            file.write_bytes(fixture(version="1.0.0", helper=True))
+            with self.assertRaises(p.Invalid): p.inspect(file,"Ares-1.0.0.ipa",inspect_ipa)
+
     def test_bad_package_not_cached(self):
         good=fixture()
         cases=[(good,good[:-1]),(fixture(bundle="other.bundle"),None),
@@ -75,3 +89,4 @@ class PlayBundleTest(unittest.TestCase):
                 self.assertEqual(list(root.iterdir()),[])
 
 if __name__ == "__main__": unittest.main()
+
