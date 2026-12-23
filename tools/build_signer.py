@@ -107,7 +107,7 @@ def build(upstream, out):
                            retry={"action": "ipa_fetch", "source": "null_latest"}, renew=False)
         if name == "ipa_fetch" and r.get("source") == "play_latest":
             from . import play_release
-            return started("Downloading v0id Play", play_release.fetch,
+            return started("Downloading ARES", play_release.fetch,
                            retry={"action": "ipa_fetch", "source": "play_latest"}, renew=False)
         if name == "ipa_fetch":""")
     from privacy import apply as apply_privacy

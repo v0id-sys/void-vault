@@ -52,7 +52,7 @@ def status(v):
         play = {k:rec[k] for k in ("id","name","description","version","build","minimumOS","bytes")}
         play["available"] = True
     except Exception:
-        play = {"id":"play-ios","name":"v0id Play","available":False}
+        play = {"id":"play-ios","name":"ARES","available":False}
     play.update(play_release.status())
     paused = auto_update.paused(state.home())
     return {**data, "featured": featured, "play": play, "paused": paused,
@@ -143,7 +143,7 @@ def request(handler, req):
             if any(a.get("id")==aid and null_source(a) for a in v.all().get("apps",[])):
                 raise github.VaultError("Use Install NULL on Home.")
             if any(a.get("id")==aid and play_source(a) for a in v.all().get("apps",[])):
-                raise github.VaultError("Use Install v0id Play on Home.")
+                raise github.VaultError("Use Install ARES on Home.")
             member = req.get("member")
             if member is not None and (not isinstance(member, str) or len(member) > 240):
                 raise github.VaultError("Invalid archive member.")
@@ -179,7 +179,7 @@ def request(handler, req):
 
 def stage(handler, v, rec):
     if null_source(rec): raise github.VaultError("Use Install NULL on Home.")
-    if play_source(rec): raise github.VaultError("Use Install v0id Play on Home.")
+    if play_source(rec): raise github.VaultError("Use Install ARES on Home.")
     name = rec["file"]
     if not isinstance(name, str) or Path(name).name != name or not name.endswith(".ipa"):
         raise github.VaultError("Invalid local package name.")

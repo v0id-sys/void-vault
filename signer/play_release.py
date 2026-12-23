@@ -1,4 +1,4 @@
-"""Refresh v0id Play and stage the verified IPA in the existing signing engine."""
+"""Refresh ARES and stage the verified IPA in the existing signing engine."""
 import os
 import threading
 from pathlib import Path
@@ -16,7 +16,7 @@ def newest(releases):
     except play_bundle.Invalid as e: raise TaskError(str(e)) from None
 
 def root():
-    return Path(state.home())/"play-preview"
+    return Path(state.home())/"ares"
 
 def current():
     return play_bundle.current(root())
@@ -40,14 +40,14 @@ def start():
         except play_bundle.Invalid as e:
             note=str(e)
         except Exception:
-            note="Could not check v0id Play. Automatic checks will retry."
+            note="Could not check ARES. Automatic checks will retry."
         finally:
             with _lock:
                 _running, _notice = False, note
     with _lock:
         if _running: return
         _running, _notice=True,""
-    try: threading.Thread(target=work,name="v0id Play update",daemon=True).start()
+    try: threading.Thread(target=work,name="ARES update",daemon=True).start()
     except RuntimeError:
         with _lock: _running=False
 
@@ -61,13 +61,13 @@ def fetch(app):
     try:
         with play_bundle.guard:
             rec,source=refresh(app)
-            app.step("Verifying v0id Play")
+            app.step("Verifying ARES")
             with source.open("rb") as inp, partial.open("xb") as out:
                 size,digest=github.copy_limited(inp,out)
         if (size,digest)!=(rec["bytes"],rec["sha256"]):
-            raise TaskError("v0id Play changed while preparing review. Try again.")
+            raise TaskError("ARES changed while preparing review. Try again.")
         info=bundle.peek(str(partial))
-        if info.id!=BUNDLE: raise TaskError("Unexpected v0id Play bundle identity.")
+        if info.id!=BUNDLE: raise TaskError("Unexpected ARES bundle identity.")
         app.check_cancel()
         path=str(target)
         data={"path":path,"url":"","name":info.name,"bundle_id":info.id,
@@ -77,10 +77,10 @@ def fetch(app):
         with app.lock:
             data["id"]=(app.i.get("added") or {}).get("id",0)+1
             app.i["added"]=data
-        return "v0id Play "+info.version
+        return "ARES "+info.version
     except TaskError: raise
     except play_bundle.Invalid as e: raise TaskError(str(e)) from None
     except Exception:
-        raise TaskError("Could not verify the latest v0id Play release. Check mobile data and retry.") from None
+        raise TaskError("Could not verify the latest ARES release. Check mobile data and retry.") from None
     finally:
         partial.unlink(missing_ok=True)

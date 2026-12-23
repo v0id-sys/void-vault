@@ -83,4 +83,4 @@ jobs:
           NULL_TAG: ${{ needs.build.outputs.tor_tag }}
           TAG: void-online-preview-${{ github.run_number }}
         run: |
-          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "[NULL $NULL_TAG] Vault automatically refreshes the latest verified Tor IPA on launch and while open. Install NULL and Install v0id Play open signing review for verified public builds. No legacy relay IPA or version picker. A pending release will download when available. Device testing pending."
+          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "[NULL $NULL_TAG] Vault automatically refreshes the latest verified Tor IPA on launch and while open. Install NULL and Install ARES open signing review for verified public builds. No legacy relay IPA or version picker. A pending release will download when available. Device testing pending."
