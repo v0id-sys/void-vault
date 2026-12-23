@@ -120,6 +120,9 @@ def check(home):
     current=home/"app"
     old=home/"app.old"
     if not current.exists() and old.exists(): old.rename(current)
+    if installed_number(home)==28 and (current/"track-28").is_file():
+        print("V0ID.ONLINE build 28 · patch 1 (build 26 signing).",flush=True)
+        return "pinned"
     if paused(home): return "paused"
     token=read_token(home)
     number=installed_number(home)

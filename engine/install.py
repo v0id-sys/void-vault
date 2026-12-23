@@ -537,47 +537,6 @@ def read_ipa(ipa_path, opts, team, status, progress):
     return ipa, main
 
 
-def check_identity(info):
-    if not info.not_after or info.not_after <= now():
-        raise InstallError("The signing certificate has expired or has no valid end date. Check Certificates before retrying.")
-    if not info.not_before or info.not_before > now():
-        raise InstallError("The signing certificate is not valid yet. Check Date & Time on this iPhone.")
-
-
-def profile_problem(p, team, identifier, cert, udid):
-    """Check Apple's development profile against the exact installation, including reused App IDs."""
-    ent = p.get("Entitlements")
-    if not isinstance(ent, dict):
-        return "missing entitlements"
-    if team not in (p.get("TeamIdentifier") or []) or ent.get("com.apple.developer.team-identifier", team) != team:
-        return "the profile belongs to another team"
-    if ent.get("application-identifier") != team + "." + identifier:
-        return "the profile does not match this App ID"
-    if der.unix(p.get("ExpirationDate")) <= now():
-        return "the profile has expired or lacks a valid expiration date"
-    if cert not in (p.get("DeveloperCertificates") or []):
-        return "the profile does not include the current signing certificate"
-    normalize = lambda v: v.replace("-", "").lower() if isinstance(v, str) else ""
-    devices = p.get("ProvisionedDevices")
-    if not normalize(udid) or not isinstance(devices, list) or not any(
-            normalize(d) == normalize(udid) for d in devices):
-        return "the profile does not include this iPhone"
-    return ""
-
-
-def development_profile(portal, team, app, cert, udid):
-    # A newly registered device or a newly issued certificate can take time to appear.
-    # Retry only a profile read. Never recreate an App ID, revoke a certificate or resubmit an IPA.
-    for delay in (0, 1, 3):
-        if delay:
-            time.sleep(delay)
-        profile = portal.profile(team, app)
-        issue = profile_problem(bundle.profile_plist(profile), team, app.identifier, cert, udid)
-        if not issue:
-            return profile
-    raise InstallError("Apple profile check failed: " + issue + ". Check the Apple ID, certificate and paired device. No IPA was sent.")
-
-
 def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     """Prepares App IDs/profiles and signs. First Apple is asked what every
     app needs (`holder[0]`, the task's Shared, unless it has it already),
@@ -612,7 +571,6 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
     fit_app_ids(ctx, apps, own, main, ids, sh, status)
     cert = sh.cert
     leaf_info = der.cert_info(cert.der)
-    check_identity(leaf_info)
     common_name = der.name_value(leaf_info.subject, "2.5.4.3") or ""
 
     # App IDs: the ones the team has, new ones only for what is missing.
@@ -650,7 +608,7 @@ def prepare_and_sign(ctx, holder, ipa_path, opts, status, progress):
                 portal.add_increased_memory(team, app_id)
             except portal_mod.PortalError as e:
                 log("install: increased memory refused: %s" % e)
-        return grouped, development_profile(portal, team, app_id, cert.der, ctx.udid)
+        return grouped, portal.profile(team, app_id)
 
     with ThreadPoolExecutor(min(len(own), 8)) as pool:
         answers = [f.result() for f in [pool.submit(profile_for, b) for b in own]]

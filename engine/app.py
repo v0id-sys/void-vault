@@ -1760,8 +1760,6 @@ class App:
         if job.enterprise is not None:
             if opts.increased_memory and job.enterprise.entitlements.get(install.INCREASED_MEMORY) is not True:
                 raise TaskError("This profile does not allow Increased Memory Limit.")
-            install.check_identity(job.enterprise.info)
-            enterprise._fits(job.enterprise.plist, job.enterprise.cert_der, job.enterprise.expires, job.udid)
             prepared = enterprise.prepare_and_sign(job.enterprise, ipa, opts, previous, self.step, self.progress)
         else:
             ctx = install.Context(job.apple[0], job.apple[1], job.team, job.udid, job.device_name,

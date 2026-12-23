@@ -57,6 +57,7 @@ def status(v):
     paused = auto_update.paused(state.home())
     return {**data, "featured": featured, "play": play, "paused": paused,
             "autoUpdates": not paused and (isinstance(v, discovery.Library) or bool(v.token)),
+            "track28": (Path(state.home())/"app"/"track-28").is_file(),
             "build": auto_update.installed_number(Path(state.home()))}
 
 def request(handler, req):
@@ -82,7 +83,9 @@ def request(handler, req):
             return {"ok": True, **status(v)}
         if action == "state":
             return {"ok": True, **status(v)}
-        if action == "set_pause":
+        if action == "leave_28":
+            (Path(state.home())/"app"/"track-28").unlink(missing_ok=True)
+        elif action == "set_pause":
             flag = state.path(auto_update.PAUSE_NAME)
             if req.get("paused") is True:
                 state.write_private(flag, "1")

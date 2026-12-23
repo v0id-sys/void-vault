@@ -2,7 +2,7 @@
 from pathlib import Path
 import os, sys, tempfile, json
 from unittest.mock import patch
-sys.path.insert(0, str(Path("dist/V0ID.ONLINE/app")))
+sys.path.insert(0, sys.argv[1] if len(sys.argv)>1 else "dist/V0ID.ONLINE/app")
 from baristore import app, null_release, play_release, release_index, github_catalog
 from baristore.sign import bundle
 

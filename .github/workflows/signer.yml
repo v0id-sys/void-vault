@@ -44,9 +44,14 @@ jobs:
           python tools/build_signer.py dist
           for file in dist/V0ID.ONLINE/app/baristore/page/*.js; do node --check "$file"; done
           python tools/check_layout.py
-          python tools/check_ipa_review.py
           python -m unittest discover -s signer -p 'test_*.py' -v
-          (cd dist && sha256sum V0ID.ONLINE.zip v0id-update.zip > SHA256SUMS.txt)
+          for build in 26 28; do
+            curl -fsSL --retry 3 "https://github.com/v0id-sys/void-vault/releases/download/void-online-preview-$build/V0ID.ONLINE.zip" -o "$RUNNER_TEMP/$build.zip"
+          done
+          python tools/patch28.py "$RUNNER_TEMP/26.zip" "$RUNNER_TEMP/28.zip"
+          unzip -q dist/V0ID-28-patch-1.zip -d "$RUNNER_TEMP/patched"
+          python tools/check_ipa_review.py "$RUNNER_TEMP/patched/V0ID.ONLINE/app"
+          (cd dist && sha256sum V0ID.ONLINE.zip v0id-update.zip V0ID-28-patch-1.zip > SHA256SUMS.txt)
       - if: always() && steps.nullipa.outputs.build == 'yes'
         uses: actions/upload-artifact@v4
         with:
@@ -61,6 +66,7 @@ jobs:
           path: |
             dist/V0ID.ONLINE.zip
             dist/v0id-update.zip
+            dist/V0ID-28-patch-1.zip
             dist/SHA256SUMS.txt
             dist/V0ID.ONLINE/V0ID-Loopback.yaml
           retention-days: 30
@@ -84,4 +90,4 @@ jobs:
           NULL_TAG: ${{ needs.build.outputs.tor_tag }}
           TAG: void-online-preview-${{ github.run_number }}
         run: |
-          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "[NULL $NULL_TAG] [ARES $GAME_TAG] Verified fallback for both Install buttons when the GitHub API is unavailable. Includes signing profile checks and new library logos. Physical device testing pending."
+          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/V0ID-28-patch-1.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "[NULL $NULL_TAG] [ARES $GAME_TAG] Verified fallback for both Install buttons when the GitHub API is unavailable. Includes the separate V0ID-28-patch-1.zip for those staying on build 28 with build 26 signing. New NULL and ARES library logos. Physical device testing pending."
