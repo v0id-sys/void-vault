@@ -32,7 +32,7 @@ def main():
             return
     if size<=17*1024*1024:
         # Use the public, token-free download path. The browser remains independently updatable.
-        meta,_=channel.refresh(vault.GitHub(""),vault.inspect_ipa,BASE/"bundled")
+        meta,_=channel.refresh(vault.GitHub(""),vault.inspect_ipa,BASE/"bundled",releases=releases)
         tag=meta["tag"]
     else:
         print("Phone will fetch NULL separately to fit existing signers' update size limit.")

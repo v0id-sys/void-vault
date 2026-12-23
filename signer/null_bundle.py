@@ -79,11 +79,13 @@ def current(dirs):
             raise Invalid("NULL package needs a verified refresh.") from None
     return max(choices,key=lambda pair:rank(pair[0]["tag"]),default=None)
 
-def refresh(gh,inspector,root,seed=None,app=None):
+def refresh(gh,inspector,root,seed=None,app=None,*,releases=None):
     """Commit metadata only after a complete download. Never stage or sign in background."""
     with _guard:
         if app: app.step("Checking NULL Tor release")
-        tag,size,digest=newest(gh.json("/repos/"+REPO+"/releases?per_page=100"))
+        if releases is None:
+            releases=gh.json("/repos/"+REPO+"/releases?per_page=100")
+        tag,size,digest=newest(releases)
         roots=[root]+([seed] if seed else [])
         try: saved=current(roots)
         except Invalid: saved=None
