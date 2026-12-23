@@ -36,7 +36,7 @@ class ServiceConn:
     def open(cls, session, names):
         s = cls(session.connect(names))
         try:
-            s.send({"Label": "BariStore", "ProtocolVersion": "2", "Request": "RSDCheckin"})
+            s.send({"Label": "V0ID.ONLINE", "ProtocolVersion": "2", "Request": "RSDCheckin"})
             first = s.recv()
             if first.get("Request") != "RSDCheckin":
                 raise ServiceError("unexpected RSDCheckin answer: %r" % first)
@@ -105,7 +105,7 @@ def developer_mode(session):
     """True/False for Developer Mode, None when the device does not say."""
     s = ServiceConn.open(session, LOCKDOWN)
     try:
-        reply = s.request({"Label": "BariStore", "Request": "GetValue", "Domain": "com.apple.security.mac.amfi",
+        reply = s.request({"Label": "V0ID.ONLINE", "Request": "GetValue", "Domain": "com.apple.security.mac.amfi",
                            "Key": "DeveloperModeStatus"})
     finally:
         s.close()
@@ -240,7 +240,7 @@ def install(session, ipa, progress):
 def _install(session, ipa, progress):
     """Uploads the IPA at `ipa` (read from the file a piece at a time) to
     /PublicStaging and installs it as a developer package."""
-    remote = "/PublicStaging/baristore-%s.ipa" % uuid.uuid4().hex[:12]
+    remote = "/PublicStaging/voidonline-%s.ipa" % uuid.uuid4().hex[:12]
     started = time.monotonic()
     size = os.path.getsize(ipa)
     afc = Afc.open(session)

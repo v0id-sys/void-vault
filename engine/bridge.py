@@ -1,6 +1,6 @@
-"""The a-Shell bridge (1.5.0, the owner's S1): BariStore runs inside a-Shell's
+"""The a-Shell bridge (1.5.0, the owner's S1): V0ID.ONLINE runs inside a-Shell's
 own process, so Python reaches the web view that shows the page, while
-BariStore runs, and puts back what it changed as it quits. The screen's
+V0ID.ONLINE runs, and puts back what it changed as it quits. The screen's
 edge is the page's own swipe (nav.js): WebKit's are off in every web view
 it holds (alpha.3's native one at a tab's home showed the exit screen up to
 a second late). Read in holzschu/a-shell (master, 2026-12-15) and WebKit:
@@ -21,9 +21,9 @@ a second late). Read in holzschu/a-shell (master, 2026-12-15) and WebKit:
   web view shows that window's.
 * On an iPhone a-Shell runs an ashell:// link's command after the command
   running in that window (SceneDelegate.swift:5671-5697, scene:
-  openURLContexts:): BariStore's own, so the link waits for BariStore to
-  quit. While BariStore runs, that method's implementation is replaced by
-  one of ours that takes BariStore's links to the store at once and hands
+  openURLContexts:): V0ID.ONLINE's own, so the link waits for V0ID.ONLINE to
+  quit. While V0ID.ONLINE runs, that method's implementation is replaced by
+  one of ours that takes V0ID.ONLINE's links to the store at once and hands
   every other URL to a-Shell's own (S28; `catch_links`, `links.py`).
 * iPad windows are scenes: one is brought in front and another closed by
   UIApplication's own requests (S29).
@@ -34,7 +34,7 @@ a second late). Read in holzschu/a-shell (master, 2026-12-15) and WebKit:
   and at a turn of the device it computes nothing. The page jumps up as the
   keyboard comes and stays at the old size after a turn; nothing the page does
   can mend it, the web view itself moves. So (1.5.1, `present`) the page is
-  shown in a web view of BariStore's own, in a plain view controller presented
+  shown in a web view of V0ID.ONLINE's own, in a plain view controller presented
   full screen over a-Shell's root one, its web view pinned to the top and
   sides and to the top of the view's `keyboardLayoutGuide`: UIKit sizes it
   above the keyboard and turns it with the device, as in any app, and
@@ -42,7 +42,7 @@ a second late). Read in holzschu/a-shell (master, 2026-12-15) and WebKit:
   keyboard code returns at once), and a-Shell gives its terminal no keyboard
   while something is presented over its root (SceneDelegate.swift:6029-6110).
   Public UIKit and WebKit API only. It is the page's one view, on an iPhone and
-  an iPad (untested on an iPad): closed at every end of BariStore with the
+  an iPad (untested on an iPad): closed at every end of V0ID.ONLINE with the
   terminal back, and handed over to the next build at an update (`hand_over`).
   a-Shell's browser, its navigator bar hidden, is the fallback only where the
   own view cannot be presented (no runtime, a step that fails).
@@ -53,10 +53,10 @@ method_setImplementation), NSInvocation and
 performSelectorOnMainThread:withObject:waitUntilDone: (UIKit and WebKit are
 changed on the main thread only, and WebKit read there too, through an
 NSPredicate that answers yes or no) and NSNotificationCenter. Only that one
-implementation calls back into Python, on an iPhone while BariStore runs
+implementation calls back into Python, on an iPhone while V0ID.ONLINE runs
 (it never waits for the main thread, and falls back to a-Shell's own at
 anything it does not know); `stop` puts a-Shell's own back as its first
-step: nothing of BariStore's is left in a-Shell once it quits. Each step is
+step: nothing of V0ID.ONLINE's is left in a-Shell once it quits. Each step is
 checked; one that fails undoes what was done.
 Off a device (Linux, the tests) there is no runtime and the bridge does
 nothing. iOS keeps its system libraries in the shared cache, not as files:
@@ -78,7 +78,7 @@ _id, _sel, _bool, _long, _ulong = (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_bo
                                     ctypes.c_ulong)
 _imp = ctypes.CFUNCTYPE(None, _id, _id, _id, _id)      # scene:openURLContexts: (self, _cmd, scene, contexts)
 # The callbacks made, for good: a call may be running on the main thread as one is put back. Kept on ctypes, which
-# outlives an update's restart (launcher.py lets BariStore's own modules go).
+# outlives an update's restart (launcher.py lets V0ID.ONLINE's own modules go).
 _kept = vars(ctypes).setdefault("_baristore_imps", [])
 _turn = ctypes.CFUNCTYPE(None, ctypes.c_void_p)         # dispatch_sync_f's work function (its context)
 STYLES = {"system": 0, "light": 1, "dark": 2}           # UIUserInterfaceStyle of each theme
@@ -238,7 +238,7 @@ class Runtime:
         The main thread is asked through dispatch_sync_f from a thread of its own, as `on_main` is, and a turn
         that does not come in MAIN_WAIT leaves the bridge stuck and is not run if the main thread gets to it
         later; one that was running then answers to `late(answer)` there instead (what it made is undone).
-        `always`: asked even when the bridge is stuck (BariStore's own view is never left over a-Shell). `fn`
+        `always`: asked even when the bridge is stuck (V0ID.ONLINE's own view is never left over a-Shell). `fn`
         never takes the bridge's lock: the thread that waits may hold it."""
         if self.stuck and not always:
             raise Missing("the main thread did not answer before")
@@ -342,7 +342,7 @@ class View:
 
 
 class Own:
-    """BariStore's own view (1.5.1): the view controller that is presented, its web view (both retained
+    """V0ID.ONLINE's own view (1.5.1): the view controller that is presented, its web view (both retained
     while kept) and the window it is in (its scene session's identifier)."""
 
     def __init__(self, vc, wv, window):
@@ -351,7 +351,7 @@ class Own:
 
 class Bridge:
     """What the bridge changed in a-Shell, to put it back. `on`: it holds
-    the web views that show the page, or BariStore's own."""
+    the web views that show the page, or V0ID.ONLINE's own."""
 
     def __init__(self, runtime=None):
         self.rt = runtime
@@ -360,7 +360,7 @@ class Bridge:
         self.views = []
         self.page_url = ""
         self.given_up = False           # a step failed: a-Shell is left as it is
-        self.own = None                 # BariStore's own view (Own)
+        self.own = None                 # V0ID.ONLINE's own view (Own)
         self.catch = None               # what catch_links changed in a-Shell (Catch), until put back
         self.catch_lock = threading.Lock()
 
@@ -383,19 +383,19 @@ class Bridge:
 
     def state(self):
         """For the page (its `bridge`): whether it holds the page's web views
-        (`own`: BariStore's own), and whether the edges are its own swipe."""
+        (`own`: V0ID.ONLINE's own), and whether the edges are its own swipe."""
         mine = self.own is not None
         return {"on": self.on, "own": mine, "edges": self.on and (mine or all(v.edge_off for v in self.views))}
 
     def _bar(self):
-        """Whether a-Shell's navigator bar is hidden on every web view held (BariStore's own has none)."""
+        """Whether a-Shell's navigator bar is hidden on every web view held (V0ID.ONLINE's own has none)."""
         return self.on and (self.own is not None or all(v.nav is not None for v in self.views))
 
     # ------------------------------------------------------------ the web views
     def start(self, page_url):
         """Turns WebKit's swipes off and hides the navigator bar
         on each web view that shows `page_url`, those it did not yet, and
-        answers whether it holds them (BariStore's own view is always held). Asked again as the page
+        answers whether it holds them (V0ID.ONLINE's own view is always held). Asked again as the page
         loads and comes in front (another window may show it now). A step
         that fails puts everything back, for good."""
         if self.rt is None:
@@ -420,7 +420,7 @@ class Bridge:
                     log("bridge: on%s" % (" (navigator bar hidden)" if self._bar() else ""))
                 self.on = True
                 return True
-            except Exception as e:      # a runtime that is not as read: never a crash of BariStore
+            except Exception as e:      # a runtime that is not as read: never a crash of V0ID.ONLINE
                 log("bridge: could not start (%s): a-Shell is left as it is" % e)
                 self.given_up = True
                 self._undo()
@@ -608,7 +608,7 @@ class Bridge:
 
     def stop(self, to_terminal=False, keep=False):
         """Puts back all that was changed; with `to_terminal`, a-Shell's
-        terminal comes back in front (every window's, M19). BariStore's own
+        terminal comes back in front (every window's, M19). V0ID.ONLINE's own
         view is closed with the terminal, whatever the reason (never left
         over a-Shell with no store behind it), unless `keep`: an update
         hands it to the next build (`hand_over`)."""
@@ -648,13 +648,13 @@ class Bridge:
         if wv:
             self.rt.send(wv, "release", restype=None)
 
-    # ------------------------------------------------------------ BariStore's own view
+    # ------------------------------------------------------------ V0ID.ONLINE's own view
     def own_shows(self, window):
-        """Whether BariStore's own view is in the a-Shell window `window`."""
+        """Whether V0ID.ONLINE's own view is in the a-Shell window `window`."""
         return self.own is not None and bool(window) and window == self.own.window
 
     def present(self, url, window, theme):
-        """The page in a web view of BariStore's own, presented over a-Shell's window `window` (the command's;
+        """The page in a web view of V0ID.ONLINE's own, presented over a-Shell's window `window` (the command's;
         else the only one, else the one in front); whether it is shown. a-Shell's browsers that still show the
         page (an update from a build that used one, a page left by an earlier run) are blanked, so the hidden
         page stops asking. A step that fails undoes what was done: nothing is presented, and a-Shell's browser is
@@ -670,7 +670,7 @@ class Bridge:
                 return False
             self.own, self.on, self.page_url = Own(vc, wv, where), True, url
             self._blank()
-        log("bridge: the page in BariStore's own view")
+        log("bridge: the page in V0ID.ONLINE's own view")
         return True
 
     def _present(self, url, window, theme):
@@ -744,7 +744,7 @@ class Bridge:
             raise
 
     def _close_own(self):
-        """BariStore's own view closed, a-Shell's terminal coming back first (its own handler of hideWebView gives
+        """V0ID.ONLINE's own view closed, a-Shell's terminal coming back first (its own handler of hideWebView gives
         it the keyboard and resets its browser's state). Whether there was one."""
         own, self.own = self.own, None
         if own is None:
@@ -755,9 +755,9 @@ class Bridge:
     def _close(self, own):
         try:
             self.rt.main(lambda: self._dismiss(own.vc, own.wv, True), always=True)
-            log("bridge: BariStore's own view closed, back to the terminal")
+            log("bridge: V0ID.ONLINE's own view closed, back to the terminal")
         except Exception as e:
-            log("bridge: could not close BariStore's own view (%s): a-Shell may need to be closed from the app "
+            log("bridge: could not close V0ID.ONLINE's own view (%s): a-Shell may need to be closed from the app "
                 "switcher" % e)
 
     def _dismiss(self, vc, wv, terminal):
@@ -772,7 +772,7 @@ class Bridge:
             rt.send(made, "release", restype=None)
 
     def hand_over(self):
-        """BariStore's own view for the next build of an update, and forgotten here: the view controller, the web
+        """V0ID.ONLINE's own view for the next build of an update, and forgotten here: the view controller, the web
         view, the window, and `close` (with the terminal) for a build that does not start."""
         own, self.own = self.own, None
         if own is None:
@@ -781,7 +781,7 @@ class Bridge:
         return {"vc": own.vc, "wv": own.wv, "window": own.window, "close": lambda: self._close(own)}
 
     def load(self, url):
-        """The page's address in BariStore's own view (an update's build that serves it on another port)."""
+        """The page's address in V0ID.ONLINE's own view (an update's build that serves it on another port)."""
         if self.own is not None:
             try:
                 self.rt.main(lambda: self._load(self.own.wv, url))
@@ -797,7 +797,7 @@ class Bridge:
                 argtypes=[_id])
 
     def look(self, theme):
-        """BariStore's own view in the theme (Appearance): its colours, and the status bar's, follow."""
+        """V0ID.ONLINE's own view in the theme (Appearance): its colours, and the status bar's, follow."""
         if self.own is None:
             return
         try:
@@ -833,7 +833,7 @@ class Bridge:
                 if task:
                     rt.send(app, "endBackgroundTask:", task, restype=None, argtypes=[_ulong])
             # A begin that comes after its wait gave up is ended at once (`late`): never a task no one ends.
-            task = rt.main(lambda: rt.send(app, "beginBackgroundTaskWithName:expirationHandler:", rt.string("BariStore"),
+            task = rt.main(lambda: rt.send(app, "beginBackgroundTaskWithName:expirationHandler:", rt.string("V0ID.ONLINE"),
                                            None, restype=_ulong, argtypes=[_id, _id]), late=finish)
         except Exception as e:
             log("bridge: no background task (%s)" % e)
@@ -861,7 +861,7 @@ class Bridge:
     def ipad(self):
         """Whether a-Shell opens each link in a window of its own (its
         SceneDelegate asks UIDevice's model for "iPad"), not in the queue of
-        the window BariStore runs in."""
+        the window V0ID.ONLINE runs in."""
         if self.rt is None:
             return False
         try:
@@ -873,7 +873,7 @@ class Bridge:
             return False
 
     def windows(self):
-        """The windows (their sessions' identifiers) that show the page: BariStore's own view's first, then
+        """The windows (their sessions' identifiers) that show the page: V0ID.ONLINE's own view's first, then
         those whose browser shows it."""
         if self.rt is None:
             return []
@@ -915,7 +915,7 @@ class Bridge:
                            [(_id, sessions[show]), (_id, None), (_id, None), (_id, None)])
                 rt.on_main(app, "requestSceneSessionDestruction:options:errorHandler:",
                            [(_id, sessions[close]), (_id, None), (_id, None)])
-            log("bridge: the link's window closed, BariStore's in front")
+            log("bridge: the link's window closed, V0ID.ONLINE's in front")
             return True
         except Exception as e:
             log("bridge: the link's window stays (%s)" % e)
@@ -923,9 +923,9 @@ class Bridge:
 
     # ------------------------------------------------------------ links on an iPhone
     def catch_links(self, take, wants):
-        """On an iPhone, BariStore's links tapped while it runs go to
+        """On an iPhone, V0ID.ONLINE's links tapped while it runs go to
         `take(link)` (links.read's) at once, from a thread of their own, and
-        BariStore's own Home Screen icon (`baristore`: links.from_url) is
+        V0ID.ONLINE's own Home Screen icon (`baristore`: links.from_url) is
         answered by the store being in front already:
         a-Shell's `scene:openURLContexts:` is replaced by one that takes a
         set of them and hands any other (another URL, a mixed
@@ -933,7 +933,7 @@ class Bridge:
         same arguments (S28). It never raises into Objective-C and never
         waits for the main thread it runs on. `stop` puts a-Shell's own
         back first. Whether it is installed; a step that fails leaves
-        a-Shell as it is (the link then opens once BariStore quits)."""
+        a-Shell as it is (the link then opens once V0ID.ONLINE quits)."""
         if self.rt is None or self.ipad():
             return False
         rt = self.rt
@@ -957,14 +957,14 @@ class Bridge:
                     rt.set_imp(method, ours)
                 self.catch = Catch(method, original, found)
             except Exception as e:
-                log("bridge: links are not taken from a-Shell's handler (%s): a link waits until BariStore quits" % e)
+                log("bridge: links are not taken from a-Shell's handler (%s): a link waits until V0ID.ONLINE quits" % e)
                 return False
         threading.Thread(target=self._deliver, args=(found, take), daemon=True, name="links").start()
-        log("bridge: links reach the running BariStore")
+        log("bridge: links reach the running V0ID.ONLINE")
         return True
 
     def _handler(self, original, found, wants):
-        """a-Shell's `scene:openURLContexts:`, as BariStore replaces it: on
+        """a-Shell's `scene:openURLContexts:`, as V0ID.ONLINE replaces it: on
         a-Shell's main thread, so only plain Python and messages sent from
         here, no lock of the bridge and nothing that waits for the main thread."""
         rt = self.rt
@@ -996,17 +996,17 @@ class Bridge:
                 return
             try:
                 if isinstance(args, dict):
-                    log("bridge: BariStore's icon was tapped while it runs: the store is in front")
+                    log("bridge: V0ID.ONLINE's icon was tapped while it runs: the store is in front")
                     continue
                 link = links.read(args)
-                log("bridge: a link came while BariStore runs (%s)" % (link["kind"] or "an error"))
+                log("bridge: a link came while V0ID.ONLINE runs (%s)" % (link["kind"] or "an error"))
                 take(link)
             except Exception as e:
                 log("bridge: a link could not be opened (%s)" % type(e).__name__)
 
     def put_back_links(self):
         """a-Shell's own `scene:openURLContexts:` back, whatever is there now
-        (ours must not outlive BariStore; nothing else replaces it); twice is
+        (ours must not outlive V0ID.ONLINE; nothing else replaces it); twice is
         harmless. Direct, without the bridge's lock."""
         with self.catch_lock:
             caught, self.catch = self.catch, None

@@ -38,7 +38,7 @@ PAGE_FILES = {name: kind for kind, names in (
     ("text/css; charset=utf-8", ("base.css", "screens.css")),
     ("text/javascript; charset=utf-8", ("core.js", "nav.js", "dialogs.js", "setup.js", "store.js", "sources.js",
                                         "mine.js", "options.js", "links.js", "modules.js", "boot.js"))) for name in names}
-# BariStore's loopback profile for Clash Mi (docs/loopback.yaml), from the branch this build updates from.
+# V0ID.ONLINE's loopback profile for Clash Mi (docs/loopback.yaml), from the branch this build updates from.
 LOOPBACK_PROFILE = "https://raw.githubusercontent.com/%s/%s/docs/loopback.yaml" % (REPOSITORY, BRANCH)
 
 
@@ -529,7 +529,7 @@ class Web:
     left_looks, left_look = 4, 0.5      # quit_if_left: looks at the page, seconds apart
 
     def quit_if_left(self, at):
-        """The exit screen went hidden at `at`: BariStore quits if a-Shell's
+        """The exit screen went hidden at `at`: V0ID.ONLINE quits if a-Shell's
         terminal took its place (a-Shell's swipe at the edge of the page's
         first entry, owner after alpha.1), not if the page loaded again (a
         reload asks for the state while it is shown) or a-Shell went away
@@ -537,24 +537,24 @@ class Web:
         (`&hidden`), so only a request made while it is shown counts, and
         the bridge: SwiftUI takes a moment to swap the views, so it looks
         for about 2 s and quits once the web view is out of its window twice
-        running. Without the bridge BariStore runs on (it cannot tell)."""
+        running. Without the bridge V0ID.ONLINE runs on (it cannot tell)."""
         if not self.bridge.on:
             return
         away = 0
         for look in range(self.left_looks):
             time.sleep(self.left_look)
             if self.shown_at > at:
-                log("page: the exit screen asked while shown: BariStore stays")
+                log("page: the exit screen asked while shown: V0ID.ONLINE stays")
                 return
             there = self.bridge.shown()
             if there is None:
-                log("page: the exit screen left, and the bridge cannot tell where: BariStore stays")
+                log("page: the exit screen left, and the bridge cannot tell where: V0ID.ONLINE stays")
                 return
             away = 0 if there else away + 1
             if away >= 2:
-                log("page: the terminal came in front of the exit screen: BariStore quits")
+                log("page: the terminal came in front of the exit screen: V0ID.ONLINE quits")
                 return quit_soon(self, self.app)
-        log("page: the exit screen is still in a window (a-Shell went away?): BariStore stays")
+        log("page: the exit screen is still in a window (a-Shell went away?): V0ID.ONLINE stays")
 
     def make_again(self):
         with self.guard:
@@ -576,7 +576,7 @@ class Web:
 
 
 def bridge_follows(web):
-    """The theme the page saved, in BariStore's own view."""
+    """The theme the page saved, in V0ID.ONLINE's own view."""
     try:
         web.bridge.look(state.settings()["theme"])
     except Exception as e:
@@ -860,7 +860,7 @@ def action(app, r, web):
                 return started("JIT for %s" % _s(r, "name"), lambda a: a.enable_jit_lc(bid, script))
             return started("JIT for %s" % _s(r, "name"), lambda a: a.enable_jit(bid, script))
         if name == "add_home":
-            # BariStore's own icon or an app's, as a profile Safari installs (home.py): the page names the app, the
+            # V0ID.ONLINE's own icon or an app's, as a profile Safari installs (home.py): the page names the app, the
             # store checks it and makes everything itself.
             try:
                 target = app.home_target(_s(r, "app"))
@@ -927,7 +927,7 @@ def action(app, r, web):
         if name == "update_all":
             return started("Updating apps", lambda a: a.update_all(r.get("offers") or {}))
         if name == "update":
-            return started("Updating BariStore", lambda a: a.update())
+            return started("Updating V0ID.ONLINE", lambda a: a.update())
         if name == "place_pairing":
             bid = _s(r, "bundle_id")
             return started("Pairing file", lambda a: a.place_pairing(bid))
@@ -961,7 +961,7 @@ def action(app, r, web):
             patch = r.get("settings") if isinstance(r.get("settings"), dict) else {}
             state.save_settings(patch)
             if "theme" in patch:
-                # BariStore's own view follows, from a thread of its own: the page has its answer first.
+                # V0ID.ONLINE's own view follows, from a thread of its own: the page has its answer first.
                 threading.Thread(target=bridge_follows, args=(web,), daemon=True, name="bridge-setting").start()
             return ok("saved")
         if name in ("log", "checks"):

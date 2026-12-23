@@ -63,7 +63,7 @@ snapshots.mkdir(exist_ok=True)
 for view in ('home_featured','home_options','help'):
     style=re.sub(r"env\(safe-area-inset-(\w+)[^)]*\)",lambda m:{"top":"56px","bottom":"34px","left":"0","right":"0"}[m[1]],css)
     source="""<!doctype html><html lang="en" data-theme="dark"><meta charset="utf-8"><style>"""+style+"""</style>
-    <body><div id="app"><nav id="side" hidden></nav><main id="views"><div class="pg"><div class="sc"><div class="pc"></div></div><div class="pbar"></div></div></main><nav id="tabs"></nav></div><div id="ovl"></div>
+    <body><div id="pipwrap"><canvas width="640" height="352" id="pipcv"></canvas><video muted id="pipvid"></video></div><div id="exit"></div><div id="closing"></div><div id="app"><nav id="side" hidden></nav><main id="views"><div class="pg"><div class="sc"><div class="pc"></div></div><div class="pbar"></div></div></main><nav id="tabs"></nav></div><div id="ovl"></div>
     <script>window.fetch=()=>Promise.reject(Error('offline test')); window.errors=[];window.onerror=(e)=>window.errors.push(String(e));</script>"""+scripts+"""
     <script>
     S={installed:[{}],setup:{paired:true,signed_in:false,enterprise:[]},settings:{setup_done:true}};

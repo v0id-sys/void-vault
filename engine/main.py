@@ -1,20 +1,20 @@
-"""The `baristore` command in a-Shell.
+"""The `voidonline` command in a-Shell.
 
-    baristore                 open the store
-    baristore refresh         refresh apps
-    baristore openjit APP     open an app with JIT (its identifier)
-    baristore openjit lc APP  open an app inside LiveContainer with JIT
-    baristore update          update BariStore
-    baristore log             print the log
-    baristore --version
+    voidonline                 open the store
+    voidonline refresh         refresh apps
+    voidonline openjit APP     open an app with JIT (its identifier)
+    voidonline openjit lc APP  open an app inside LiveContainer with JIT
+    voidonline update          update V0ID.ONLINE
+    voidonline log             print the log
+    voidonline --version
 
 The store runs in the a-Shell window it was started in and shows its page
 in that window's own web view (`internalbrowser`). Typed in that window
 while it runs: `quit` quits, `log` prints the log. An empty line does
 nothing: a Shortcut's Execute Command can send one after the command
-(owner, 1.2.4-alpha.1: the store quit the moment it started). A `baristore`
+(owner, 1.2.4-alpha.1: the store quit the moment it started). A `voidonline`
 run again (another window, a Shortcut) finds the running store and shows its
-page there; `baristore refresh` asks it to refresh while its page is in
+page there; `voidonline refresh` asks it to refresh while its page is in
 front or it runs in the command's own process, else refreshes itself (main
 below), and reports its progress to Shortcuts' Execute Long Command
 (Progress). As Open Minis's
@@ -36,18 +36,18 @@ from .log import line as log
 
 UPDATED = 75        # main()'s answer when the store is to start again into a new build
 
-USAGE = """baristore           open the store
-baristore open …    a BariStore link's
+USAGE = """voidonline           open the store
+voidonline open …    a V0ID.ONLINE link's
                     command (links.html)
-baristore refresh   refresh apps
-baristore openjit APP [script]
+voidonline refresh   refresh apps
+voidonline openjit APP [script]
                     open an app with JIT
-baristore openjit lc APP [script]
+voidonline openjit lc APP [script]
                     open an app inside
                     LiveContainer with JIT
-baristore update    update BariStore
-baristore log       print the log
-baristore --version"""
+voidonline update    update V0ID.ONLINE
+voidonline log       print the log
+voidonline --version"""
 
 BOLD, DIM, GREEN, RED, CYAN = "1", "2", "32", "31", "36"
 WIDTH = 34          # lines fit the smallest iPhone upright
@@ -121,7 +121,7 @@ def _ask_local_network(addr):
 
 
 class Running:
-    """Where the store answers: "<port> <key>" in ~/.baristore/running, kept
+    """Where the store answers: "<port> <key>" in ~/.voidonline/running, kept
     from one run to the next (while the port is free), so a page left open,
     or restored by a-Shell after iOS ended it, finds the next run."""
 
@@ -192,7 +192,7 @@ def show_again(there):
     window = bridge.context()
     shows = (there.ask("api/action", {"action": "window_shows", "window": window}) or {}).get("message")
     if shows == "own":
-        return          # BariStore's own view is over this window: a-Shell's browser would show under it
+        return          # V0ID.ONLINE's own view is over this window: a-Shell's browser would show under it
     if shows == "other":
         say(texts.tr("V0ID.ONLINE is open in its other window."))     # the store brings that window in front
         return
@@ -203,7 +203,7 @@ def show_again(there):
 
 def leave_group_folder():
     """A command a Shortcut runs starts in a-Shell's shared App Group folder:
-    the window then stays there after BariStore. Documents instead, where the
+    the window then stays there after V0ID.ONLINE. Documents instead, where the
     terminal starts. Whether a Shortcut ran it."""
     try:
         if "/Shared/AppGroup/" in os.getcwd():
@@ -263,7 +263,7 @@ def main(argv, restarted=False, kept=None):
         argv = ["open"] + argv
         command = "open"
     if command in ("--version", "-V"):
-        say("baristore %s" % VERSION)
+        say("voidonline %s" % VERSION)
         return 0
     if command == "log":
         from . import app, doctor
@@ -305,7 +305,7 @@ def main(argv, restarted=False, kept=None):
 
 
 def open_link(args, running, kept):
-    """`baristore open …`, a link's command (links.py): to the running store,
+    """`voidonline open …`, a link's command (links.py): to the running store,
     which shows it on its page, else the store starts with it. Never a word
     in the terminal for what the page says (E7)."""
     from . import bridge, links
@@ -339,7 +339,7 @@ def task_store(running):
     if answer is None:
         return None, False
     if answer.get("front") is not True and answer.get("pid") != os.getpid():
-        log("baristore: the running store is not in front: the task runs here")
+        log("voidonline: the running store is not in front: the task runs here")
         return None, answer.get("busy") is True
     return running, answer.get("busy") is True
 
@@ -351,7 +351,7 @@ def busy_there(busy, failing):
 
 
 def open_jit(name, script, there, busy):
-    """`baristore openjit APP [script]`: a Shortcut on the Home Screen opens
+    """`voidonline openjit APP [script]`: a Shortcut on the Home Screen opens
     an app with JIT, through the running store or here. Here, a served app is
     served until it detaches or quits before the command ends (a Shortcut's
     window keeps it)."""
@@ -374,7 +374,7 @@ def open_jit(name, script, there, busy):
 
 
 def open_jit_lc(bundle_id, script, there, busy):
-    """`baristore openjit lc APP [script]`: an app inside LiveContainer, by its
+    """`voidonline openjit lc APP [script]`: an app inside LiveContainer, by its
     identifier, opened with JIT at once (no page, no LiveContainer screen)."""
     from . import app as app_mod
     from .device import jit
@@ -416,10 +416,10 @@ def update():
         say(style(RED, "✗ %s" % e))
         return 1
     if version is None:
-        say("BariStore %s is the newest." % VERSION)
+        say("V0ID.ONLINE %s is the newest." % VERSION)
     else:
         say(style(GREEN, "✓") + " " + style(BOLD, "Updated to %s." % version))
-        say("Type baristore to open it.")
+        say("Type voidonline to open it.")
     return 0
 
 
@@ -435,7 +435,7 @@ def ended(task, failing, asked=None):
     says all of it (a refresh's line, S31) alone."""
     error = task.get("error") or ""
     if asked:
-        say(texts.sentences(failing, "%s needs an answer on BariStore's page. Open BariStore and try there." % texts.tr(asked)))
+        say(texts.sentences(failing, "%s needs an answer on V0ID.ONLINE's page. Open V0ID.ONLINE and try there." % texts.tr(asked)))
     elif error and task.get("summary"):
         say(one_line(texts.tr(error)))
     elif error:
@@ -478,7 +478,7 @@ def follow_there(r, request, failing):
         if snapshot is None:
             lost += 1
             if lost == 4:
-                say(texts.sentences(failing, "BariStore stopped answering."))
+                say(texts.sentences(failing, "V0ID.ONLINE stopped answering."))
                 return 1
             continue
         lost = 0
@@ -499,7 +499,7 @@ def refresh_command(args, there, busy):
     if not verbose and seconds == "0":
         return refresh(there, busy)
     if not seconds.isascii() or not seconds.isdigit() or len(seconds) > 3 or int(seconds) > 300:
-        say("Usage: baristore refresh [--progress] [--wait-wifi=0..300]")
+        say("Usage: voidonline refresh [--progress] [--wait-wifi=0..300]")
         return 2
     from .pairing import netinfo
     original = progress
@@ -543,7 +543,7 @@ def refresh_command(args, there, busy):
 
 
 def refresh(there, busy):
-    """`baristore refresh`: Refresh all, by the running store (`there`), else
+    """`voidonline refresh`: Refresh all, by the running store (`there`), else
     here without the page (the Refresh all Shortcut, docs/shortcut.md; in the
     background too, where a-Shell gives the output to Shortcuts)."""
     from . import app
@@ -552,7 +552,7 @@ def refresh(there, busy):
         return 1
     if there:
         return follow_there(there, {"action": "refresh_all"}, failing)
-    log("baristore %s refreshing all apps, without the page" % VERSION)
+    log("voidonline %s refreshing all apps, without the page" % VERSION)
     held.start()
     store = app.App()
     store.spawn("Refreshing all apps", None, lambda a: a.refresh_all())
@@ -576,7 +576,7 @@ def serve(saved, restarted, kept, link=None):
     from . import app as app_mod, bridge as bridge_mod
     from . import web
     if not restarted:
-        say(style(BOLD, "BariStore %s" % VERSION))
+        say(style(BOLD, "V0ID.ONLINE %s" % VERSION))
         say()
         local_network_first()
     port = free_port(saved.port if saved else None)
@@ -602,8 +602,8 @@ def serve(saved, restarted, kept, link=None):
         updating = code == UPDATED
         return code
     finally:
-        # a-Shell's link handler, swipes and bar as they were, however BariStore ends (an update starts again into
-        # the next build, whose page asks for the bridge again). BariStore's own view goes with the terminal, but
+        # a-Shell's link handler, swipes and bar as they were, however V0ID.ONLINE ends (an update starts again into
+        # the next build, whose page asks for the bridge again). V0ID.ONLINE's own view goes with the terminal, but
         # for an update: it is handed to the next build.
         bridge.stop(keep=updating)
         own = bridge.hand_over() if updating else None
@@ -615,23 +615,23 @@ def serving(store, server, bridge, running, saved, restarted, kept, events):
     from . import bridge as bridge_mod
     running.save()
     threading.Thread(target=server.watch, daemon=True, name="watch").start()
-    log("baristore %s %s on port %d" % (VERSION, "started again" if restarted else "starting", running.port))
+    log("voidonline %s %s on port %d" % (VERSION, "started again" if restarted else "starting", running.port))
     moved = saved is not None and saved.port != running.port
     if moved and restarted:
         # The page waits at the last build's address: it is sent to this one.
-        log("baristore: port %d was taken; the page moves to %d" % (saved.port, running.port))
+        log("voidonline: port %d was taken; the page moves to %d" % (saved.port, running.port))
     if bridge.own is not None:
         # An update's last build left its own view: it loads this run's page by itself, unless the port moved.
         if moved:
             bridge.load(running.url())
     elif not bridge.present(running.url(), bridge_mod.context(), state.settings()["theme"]) and (not restarted or moved):
-        # The page is shown in BariStore's own view, an update from a build that had none too. Where that cannot be:
+        # The page is shown in V0ID.ONLINE's own view, an update from a build that had none too. Where that cannot be:
         # this window may still show the page of the last run, at this address: brought in front, it loads this
         # run's by itself (M8). Else a-Shell's browser opens it.
         if moved or not bridge.window_shows(bridge_mod.context(), running.url()) or not ashell.show_browser():
             show_page(running.url())
     if not restarted:
-        say(style(GREEN, "▶") + " " + style(BOLD, "BariStore runs in this window."))
+        say(style(GREEN, "▶") + " " + style(BOLD, "V0ID.ONLINE runs in this window."))
         say(style(DIM, "Type quit to close it, log for"))
         say(style(DIM, "its log."))
     store.refresh_catalog()
@@ -661,19 +661,19 @@ def serving(store, server, bridge, running, saved, restarted, kept, events):
             if word in ("q", "quit", "exit"):
                 event = "quit"
                 break
-            if word in ("log", "baristore log"):
+            if word in ("log", "voidonline log"):
                 from . import doctor
                 say(doctor.report(store, False))
             else:
-                lines("BariStore runs here: quit closes it, log prints its log.")
+                lines("V0ID.ONLINE runs here: quit closes it, log prints its log.")
     except KeyboardInterrupt:
         event = "quit"
     server.stop()
     store._drop_session(wait=False)
     held.stop()
     if event == "updated":
-        say(style(GREEN, "✓") + " BariStore updated; starting it.")
+        say(style(GREEN, "✓") + " V0ID.ONLINE updated; starting it.")
         return UPDATED
     log("quit")
-    say("BariStore closed. Type baristore to open it again.")
+    say("V0ID.ONLINE closed. Type voidonline to open it again.")
     return 0

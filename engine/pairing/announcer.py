@@ -1,5 +1,5 @@
-"""One pairing: announce BariStore as a pairable host, wait for the device to
-tap "Pair with BariStore", run pair-setup, save the pairing file.
+"""One pairing: announce V0ID.ONLINE as a pairable host, wait for the device to
+tap "Pair with V0ID.ONLINE", run pair-setup, save the pairing file.
 
 What every rule here is for (each one was a failure on the owner's iPhone
 before it was a rule; PAIRING.md tells the whole story):
@@ -16,7 +16,7 @@ before it was a rule; PAIRING.md tells the whole story):
   whatever the last one left announced (`live.json`), so no entry points at a
   closed port.
 * The code is made when the device sends pair-setup M1 (after the tap), as
-  BariStore always did; a wrong code means a new one at the next try.
+  V0ID.ONLINE always did; a wrong code means a new one at the next try.
 * a-Shell must keep running while Settings is in front: that is the page's
   job (a silent sound and Picture in Picture, PAIRING.md); a second that took
   much longer than a second is reported as a suspension.
@@ -73,7 +73,7 @@ class Announcer:
     """state: starting → announcing → connected → code → paired, or failed /
     stopped. Callbacks: on_state(state, text), on_log(text)."""
 
-    def __init__(self, data_dir, name="BariStore", on_state=None, on_log=None, net_info=None):
+    def __init__(self, data_dir, name="V0ID.ONLINE", on_state=None, on_log=None, net_info=None):
         self.dir = data_dir
         self.name = name
         self.on_state = on_state or (lambda state, text: None)
@@ -129,7 +129,7 @@ class Announcer:
             return False
         self.identity = identity.HostIdentity.generate()
         port = self.listener.getsockname()[1]
-        label = "baristore-%s.local" % self.identity.identifier.lower().replace("-", "")[:8]
+        label = "voidonline-%s.local" % self.identity.identifier.lower().replace("-", "")[:8]
         self.ann = mdns.Announcement(SERVICE, self.identity.identifier, label, [net.ip], port,
                                      self.identity.txt(self.name))
         self._remember()

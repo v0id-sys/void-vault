@@ -1,8 +1,8 @@
-"""BariStore's links: `ashell://baristore%20open%20…` as the website's link
+"""V0ID.ONLINE's links: `ashell://voidonline%20open%20…` as the website's link
 maker (docs/links.html) writes them, read and checked here.
 
-    {ashell|ashellmini|ashellplus}://baristore%20open%20<kind>%20<part>[%20<part>]
-    {ashell|ashellmini|ashellplus}://baristore%20open%20<kind>.<base64url>[.<base64url>]
+    {ashell|ashellmini|ashellplus}://voidonline%20open%20<kind>%20<part>[%20<part>]
+    {ashell|ashellmini|ashellplus}://voidonline%20open%20<kind>.<base64url>[.<base64url>]
 
 a-Shell takes what follows `scheme://` and decodes it once (SceneDelegate's
 openURLContexts), then runs it as a command, whose arguments ios_system
@@ -18,10 +18,10 @@ installed from a link: the page asks first, naming what (feature 9); JIT
 installs nothing, and tapping the icon is the ask.
 
 On an iPhone a-Shell runs a link's command in the window's own queue, after
-the command that runs there: with BariStore running, it waits until
-BariStore quits. So the bridge takes the link from a-Shell's own handler
+the command that runs there: with V0ID.ONLINE running, it waits until
+V0ID.ONLINE quits. So the bridge takes the link from a-Shell's own handler
 (S28, `from_url`): the store opens it at once and no command is queued. So
-it does for `baristore` alone, BariStore's own Home Screen icon: the store is
+it does for `voidonline` alone, V0ID.ONLINE's own Home Screen icon: the store is
 in front already."""
 
 import base64
@@ -99,7 +99,7 @@ def steps(kind, parts):
 
 
 def parse(args):
-    """The link `baristore open ARGS` stands for: {"kind", "parts"}, or
+    """The link `voidonline open ARGS` stands for: {"kind", "parts"}, or
     LinkError."""
     args = [a for a in args if a != ""]
     if not args:
@@ -152,8 +152,8 @@ def from_url(address):
     """What a running store takes from an address a-Shell was opened with,
     decoded as its scene delegate does (what follows `scheme:`, a leading
     `//` dropped, percent-decoded once, split as a shell does): the arguments
-    after `baristore open` (a list), or {"do": "show"} for `baristore` alone,
-    the command of BariStore's Home Screen icon (home.py). None for any other
+    after `voidonline open` (a list), or {"do": "show"} for `voidonline` alone,
+    the command of V0ID.ONLINE's Home Screen icon (home.py). None for any other
     command or address."""
     scheme, sep, command = address.partition(":")
     if not sep or not scheme.startswith("ashell"):
@@ -163,10 +163,8 @@ def from_url(address):
         words = shlex.split(command)
     except ValueError:
         return None
-    if words == ["baristore"]:
+    if words == ["voidonline"]:
         return {"do": "show"}
-    if words[:2] in (["baristore", "module"], ["baristore", "action"]):
-        return words[1:]
-    if words[:2] == ["baristore", "open"]:
+    if words[:2] == ["voidonline", "open"] and words[2:3] in (["jit"], ["lcjit"]):
         return words[2:]
     return None

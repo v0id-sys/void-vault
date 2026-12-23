@@ -116,8 +116,8 @@ class Report:
             parts.append(say("Not refreshed: {0}.", grouped(self.failed)))
         if self.gone:
             names = texts.listed([(self.gone, "")], code)
-            parts.append(say("{0} is no longer on this device: BariStore forgot it." if len(self.gone) == 1 else
-                             "{0} are no longer on this device: BariStore forgot them.", names))
+            parts.append(say("{0} is no longer on this device: V0ID.ONLINE forgot it." if len(self.gone) == 1 else
+                             "{0} are no longer on this device: V0ID.ONLINE forgot them.", names))
         parts += [texts.tr(x, code) for x in self.notes if x]
         if not parts:
             parts.append(say("No apps to refresh."))
@@ -170,7 +170,7 @@ ENDS = (
     ("Deleting %s", "%s deleted", "Couldn't delete %s"),
     ("JIT for %s", "JIT enabled for %s", "Couldn't enable JIT for %s"),
     ("Updating apps", "Apps updated", "Couldn't update the apps"),
-    ("Updating BariStore", "BariStore updated", "Couldn't update BariStore"),
+    ("Updating V0ID.ONLINE", "V0ID.ONLINE updated", "Couldn't update V0ID.ONLINE"),
     ("Updating %s", "%s updated", "Couldn't update %s"),
     ("Revoking a certificate", "Certificate revoked", "Couldn't revoke the certificate"),
     ("Exporting the certificate", "Certificate exported", "Couldn't export the certificate"),
@@ -200,7 +200,7 @@ def boot_id():
 class Job:
     """One install, update or refresh task: the device, the Apple ID, its
     team, and what Apple said once for all of the task's apps. `first`: the
-    task installed the first app (iOS opens BariStore's apps only once the
+    task installed the first app (iOS opens V0ID.ONLINE's apps only once the
     user trusts the Apple ID); `signed`: the apps it signed and installed;
     `moved`: those installed anew beside their copy signed by another team."""
 
@@ -460,7 +460,7 @@ class App:
                     result, error = None, str(e) or type(e).__name__
                 except Exception as e:
                     log("task: %s crashed:\n%s" % (title, traceback.format_exc()))
-                    result, error = None, "BariStore failed: %s: %s" % (type(e).__name__, e)
+                    result, error = None, "V0ID.ONLINE failed: %s: %s" % (type(e).__name__, e)
                 mark_task(None, None)
                 # Before the next task can start: IPAs this one left unneeded.
                 prune_files()
@@ -496,7 +496,7 @@ class App:
                 log("task: %s crashed at its end:\n%s" % (title, traceback.format_exc()))
                 with self.lock:
                     t = self._task()
-                    t["done"], t["progress"], t["error"] = True, None, "BariStore failed: %s: %s" % (type(e).__name__, e)
+                    t["done"], t["progress"], t["error"] = True, None, "V0ID.ONLINE failed: %s: %s" % (type(e).__name__, e)
             finally:
                 self.task_request.clear()
                 self.busy_lock.release()
@@ -822,7 +822,7 @@ class App:
             elif kind == "wrong":
                 with self.lock:
                     self.i["pairing_code"] = ""
-                self.step("Wrong code. Tap Pair with BariStore again: a new code comes (%d tries left)." % value)
+                self.step("Wrong code. Tap Pair with V0ID.ONLINE again: a new code comes (%d tries left)." % value)
             elif kind == "paired":
                 self.step("Paired with Linux")
 
@@ -1092,7 +1092,7 @@ class App:
 
     def set_anisette(self, url):
         """Options › Anisette server: "" for automatic, else one of
-        BariStore's servers or one the user added, which must answer as an
+        V0ID.ONLINE's servers or one the user added, which must answer as an
         anisette v3 server (asked first)."""
         url = url.strip().rstrip("/")
         if not url:
@@ -1236,7 +1236,7 @@ class App:
 
     def open_link(self, link, window=""):
         """A link to show on the page of `window` (an iPad's other window; ""
-        BariStore's own), made ready in the background: a source read (and
+        V0ID.ONLINE's own), made ready in the background: a source read (and
         named as it names itself), an app found, a certificate's files
         downloaded and checked (E5, E9, E10, E13). Its id."""
         with self.lock:
@@ -1260,7 +1260,7 @@ class App:
             got = {"error": str(e)}
         except Exception as e:
             log("links: %s:\n%s" % (link["kind"], traceback.format_exc()))
-            got = {"error": "BariStore ran into an error. Options › Report a problem sends us the log."}
+            got = {"error": "V0ID.ONLINE ran into an error. Open Settings › Help & support."}
         with self.lock:
             if self.i["link"] and self.i["link"]["id"] == n:
                 self.i["link"] = dict(self.i["link"], step="ready", **got)
@@ -1433,7 +1433,7 @@ class App:
 
     def team_checked(self, apple):
         """The team, with whether it is a free one: asked from Apple once for a
-        sign-in from before BariStore kept it (free when Apple does not say)."""
+        sign-in from before V0ID.ONLINE kept it (free when Apple does not say)."""
         team = self.team()
         with self.lock:
             if self.i["setup"]["free"] is not None:
@@ -1477,7 +1477,7 @@ class App:
         team = self.team_checked(apple)
         udid, name = self.device_ids(s)
         if not udid:
-            raise TaskError("This device's UDID is unknown. Pair again (Options › Pairing).")
+            raise TaskError("This device's UDID is unknown. Pair again (Settings › Device pairing).")
         return Job(s, apple, team, udid, name or "iOS device", reach=reach)
 
     def device_ids(self, s):
@@ -1689,7 +1689,7 @@ class App:
         """Keep the original identifier (issue 57) puts an app where its own
         copy from the App Store (or another's) is: iOS refuses one signed by
         another team in its place. Said before anything is signed, with
-        Install beside it (the identifier BariStore gives it). On mobile data
+        Install beside it (the identifier V0ID.ONLINE gives it). On mobile data
         the device's last list is looked at."""
         info = bundle.peek(ipa)
         try:
@@ -2361,7 +2361,7 @@ class App:
 
     def set_app_options(self, bundle_id, memory, icon):
         """My Apps › an app › Increased Memory Limit or Change icon, kept in
-        its options (every later signing applies them). Whether BariStore
+        its options (every later signing applies them). Whether V0ID.ONLINE
         still has its IPA to sign it again now; nothing is downloaded for
         this."""
         from . import icons
@@ -2378,7 +2378,7 @@ class App:
         return os.path.isfile(e.ipa_path)
 
     def sign_again(self, bundle_id):
-        """Signs an app again from the IPA BariStore still has, with its
+        """Signs an app again from the IPA V0ID.ONLINE still has, with its
         options, and installs it over itself: its data and App IDs stay."""
         e = next((x for x in install.installed() if x.bundle_id == bundle_id), None)
         if e is None:
@@ -2398,7 +2398,7 @@ class App:
         return opened
 
     def give_certificate(self, cert):
-        """LiveContainer's certificate import with the certificate BariStore
+        """LiveContainer's certificate import with the certificate V0ID.ONLINE
         signs with (a .p12 with a new password); whether it was opened. The
         records of LiveContainer signed with it remember that it has it."""
         password = install.p12_password()
@@ -2484,7 +2484,7 @@ class App:
         return [u for u in listed if isinstance(u, str)] if isinstance(listed, list) else []
 
     def lc_install_local(self, path):
-        """Install to LiveContainer, for an added IPA: BariStore hands the file
+        """Install to LiveContainer, for an added IPA: V0ID.ONLINE hands the file
         to LiveContainer from its own address (a path made for this one file)
         and stays until it was all sent: the page's Picture in Picture keeps
         a-Shell running behind LiveContainer meanwhile."""
@@ -2516,8 +2516,8 @@ class App:
         return "LiveContainer received %s and installs it now." % info.name
 
     def home_target(self, spec):
-        """What a Home Screen icon opens, from the Shortcuts page's choice ("" BariStore, "<bundle id>" an app of
-        BariStore's, "lc <bundle id>" one in LiveContainer): checked here, the page's words are not trusted."""
+        """What a Home Screen icon opens, from the Shortcuts page's choice ("" V0ID.ONLINE, "<bundle id>" an app of
+        V0ID.ONLINE's, "lc <bundle id>" one in LiveContainer): checked here, the page's words are not trusted."""
         words = spec.split(" ")
         if spec == "":
             return home.Target("V0ID.ONLINE", ["voidonline"], "voidonline", "")
@@ -2537,8 +2537,8 @@ class App:
         return home.Target(e.name, ["voidonline", "open", "jit", e.bundle_id], "jit." + e.bundle_id, e.shown_icon())
 
     def add_home(self, target, keep_running):
-        """A profile with a Web Clip for `target` (home.py), handed to the browser from BariStore's own address;
-        BariStore stays until it was all sent (`keep_running`: a background task, as iOS suspends a-Shell behind
+        """A profile with a Web Clip for `target` (home.py), handed to the browser from V0ID.ONLINE's own address;
+        V0ID.ONLINE stays until it was all sent (`keep_running`: a background task, as iOS suspends a-Shell behind
         the browser), and SAFARI_AGAIN seconds more (it may ask twice); SAFARI_WAIT at most, as iOS gives a task
         about 30 s. A profile a stopped a-Shell left is taken away the next time."""
         from . import web
@@ -2606,7 +2606,7 @@ class App:
 
     def check_self_update(self):
         """The newer build the branch V0ID.ONLINE updates from holds, if any:
-        My Apps › Updates shows BariStore then, with that version and the
+        My Apps › Updates shows V0ID.ONLINE then, with that version and the
         one it has (E21)."""
         from . import update
         newer = update.newer_available()
@@ -2620,7 +2620,7 @@ class App:
         team = self.team_checked(apple)
         ids = portal_mod.Portal(apple[0], apple[1]).app_ids(team.id)
         # Which app holds each App ID: the apps on the device (any tool's),
-        # else BariStore's own list when the device cannot be reached.
+        # else V0ID.ONLINE's own list when the device cannot be reached.
         apps = [(e.bundle_id, e.name) for e in install.installed()]
         try:
             on_device = device_list(services.installed_apps(self.device()))
@@ -2685,9 +2685,9 @@ class App:
     def export_certificate(self, bscert=False):
         """Options › Apple ID › Certificates › Export: a .p12 with a new
         password (for LiveContainer's own import, or any other tool), shared
-        from the page. `bscert`: the same file named .bscert, for BariStore on
+        from the page. `bscert`: the same file named .bscert, for V0ID.ONLINE on
         another device (owner, 1.4.3: a .p12 sent by AirDrop opens in
-        Settings as a profile to install, not in BariStore)."""
+        Settings as a profile to install, not in V0ID.ONLINE)."""
         cert = self.signing_cert()
         password = install.p12_password()
         data = p12.pkcs12(cert.der, cert.key, password, "v0id")
@@ -2895,7 +2895,7 @@ class App:
         self.device_apps_seen(device_list(services.installed_apps(self.device())))
 
     def device_apps_seen(self, listed):
-        """The device's apps as the page gets them; BariStore's records of apps
+        """The device's apps as the page gets them; V0ID.ONLINE's records of apps
         it no longer has are forgotten (not while a task runs: an app being
         installed is not there yet)."""
         if not self.busy():
@@ -2916,7 +2916,7 @@ class App:
         return "The app has the pairing file now."
 
     def export_pairing(self):
-        """Options › Pairing › Export: the page shares the file."""
+        """Settings › Device pairing › Export: the page shares the file."""
         record = flow.load_record()
         if record is None:
             raise TaskError("This device is not paired yet.")
@@ -3073,7 +3073,7 @@ class App:
             raise TaskError("Could not reset all data. Try again.")
 
     def switch_in(self, text, password, path=""):
-        """Setup's "Switching from another version?": the file BariStore on
+        """Setup's "Switching from another version?": the file V0ID.ONLINE on
         Open Minis or rootshell made (switch.py) opened with its password and
         put in place of what this store keeps; setup is then done. A file
         taken from a-Shell's folder is deleted once it worked."""
@@ -3161,13 +3161,13 @@ class App:
         return cache, ipas
 
     def update(self):
-        """Options › Update BariStore: the newest build from the branch, then
+        """Options › Update V0ID.ONLINE: the newest build from the branch, then
         the store starts again into it at the same address (the page reloads
         by itself)."""
         from . import update
         version = update.download_and_replace(self.step)
         if version is None:
-            return "BariStore %s is the newest build." % VERSION
+            return "V0ID.ONLINE %s is the newest build." % VERSION
         with self.lock:
             self.i["updated"] = version
 
@@ -3178,7 +3178,7 @@ class App:
                 self.on_updated()
 
         threading.Thread(target=restart, daemon=True).start()
-        return "Updated to %s. BariStore starts again; this page reloads by itself." % version
+        return "Updated to %s. V0ID.ONLINE starts again; this page reloads by itself." % version
 
 
 def saved_device_apps():
@@ -3209,7 +3209,7 @@ SIGNING_WORDS = ("verif", "entitlement", "identifier", "profile", "signature", "
 
 
 def replacing(entry, reuse):
-    """An install whose App ID choice is a copy of the same app BariStore
+    """An install whose App ID choice is a copy of the same app V0ID.ONLINE
     installed: the new build goes over it as an update does, under its App
     IDs (extensions' too), keeping its data, and in its place in My Apps."""
     copy = next((i for i in install.installed() if reuse.pick and i.bundle_id == reuse.pick
@@ -3228,7 +3228,7 @@ def label_app_ids(ids, apps, entries, team=""):
     "created under" the App ID. A free App ID under another says which."""
     def holds(b, i):
         """App `b` holds App ID `i` when it is it or lies under it: an App Store app com.x.y does not hold
-        BariStore's own App ID com.x.y.TEAM, nor one under it (issue 63)."""
+        V0ID.ONLINE's own App ID com.x.y.TEAM, nor one under it (issue 63)."""
         if i == b:
             return True
         rest = i[len(b) + 1:]
@@ -3283,7 +3283,7 @@ def installed_app(bundle_id):
 
 
 def saved_lc_app(bundle_id):
-    """The LiveContainer app BariStore last read with this identifier (any case), or None."""
+    """The LiveContainer app V0ID.ONLINE last read with this identifier (any case), or None."""
     return next((a for a in lcapps.saved_apps() if a["bundle_id"].lower() == bundle_id.lower()), None)
 
 
@@ -3315,9 +3315,9 @@ def stopped_task():
     title = "Local task" if isinstance(saved, dict) else None
     if not isinstance(title, str):
         return None
-    log("task: %s did not finish: BariStore stopped during it" % title)
+    log("task: %s did not finish: V0ID.ONLINE stopped during it" % title)
     return {"title": ended(title, False), "step": "", "progress": None, "done": True, "next": None,
-            "error": "BariStore stopped before this was done. %s" % held.WHY,
+            "error": "V0ID.ONLINE stopped before this was done. %s" % held.WHY,
             "retry": None}
 
 

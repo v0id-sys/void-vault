@@ -6,7 +6,7 @@ libjavascriptcoregtk on Linux, for the tests), with StikDebug's functions:
     get_pid()                        the app's process id
     send_command(packet)             a packet to debugserver; its reply
     prepare_memory_region(at, size)  a region made usable for JIT; "OK"
-    log(text)                        a line in BariStore's log
+    log(text)                        a line in V0ID.ONLINE's log
     hasTXM()                         whether the device has TXM
     resume_app()                     "OK" (the app is in front already)
     take_screenshot(name)            not here: says so
@@ -14,7 +14,7 @@ libjavascriptcoregtk on Linux, for the tests), with StikDebug's functions:
 The script attaches itself (`vAttach;<pid>`), as StikDebug's do, and lets
 go itself. A script that runs on after the app ended, or after the
 debugger's connection went, is stopped. Where JavaScriptCore cannot call
-back into Python, BariStore serves the app with universal.js instead
+back into Python, V0ID.ONLINE serves the app with universal.js instead
 (device/jit.py)."""
 
 import ctypes
@@ -244,7 +244,7 @@ def run(gdb, pid, source, name, txm):
         for fname, fn in (("get_pid", lambda *a: pid), ("send_command", send_command), ("log", say),
                           ("prepare_memory_region", prepare), ("hasTXM", lambda *a: bool(txm)),
                           ("resume_app", lambda *a: "OK"),
-                          ("take_screenshot", lambda *a: "take_screenshot is not supported in BariStore")):
+                          ("take_screenshot", lambda *a: "take_screenshot is not supported in V0ID.ONLINE")):
             c.define(fname, fn)
         c.stop_when(lambda: seen["gone"] is not None)
         error = c.run(source, name + ".js")

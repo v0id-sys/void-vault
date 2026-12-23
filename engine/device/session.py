@@ -60,7 +60,7 @@ class Searching(OpenError):
 
 class NotPaired(OpenError):
     def __str__(self):
-        return "This device no longer accepts BariStore's pairing. Pair it again in Options › Pairing."
+        return "This device no longer accepts V0ID.ONLINE's pairing. Pair it again in Settings › Device pairing."
 
 
 def host_uuid():
@@ -177,7 +177,7 @@ def looped(wait):
     """Whether a loopback VPN hands back what is sent to 10.7.0.1, asked both
     ways at once: a datagram (every packet reflected) and a TCP connection
     (TCP alone)."""
-    word = ("BariStore %s" % os.urandom(8).hex()).encode()
+    word = ("V0ID.ONLINE %s" % os.urandom(8).hex()).encode()
     got = {}
 
     def ask(way, echo):

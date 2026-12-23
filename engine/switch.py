@@ -1,7 +1,7 @@
-"""Switching from BariStore in Open Minis (1.1.3) or rootshell (1.2.4): their
+"""Switching from V0ID.ONLINE in Open Minis (1.1.3) or rootshell (1.2.4): their
 Options › Switch to a-Shell makes one file of everything they keep, sealed
 with a password the user chose; setup's "Switching from another version?"
-opens it here and puts its files in place of this store's, so BariStore goes
+opens it here and puts its files in place of this store's, so V0ID.ONLINE goes
 on where it was: no setup, no pairing, no sign-in (owner, 2026-12-01).
 
 Those builds keep the same files under the same names and in the same
@@ -30,7 +30,7 @@ from . import ashell, crypto, state
 from .log import line as log
 
 FORMAT = 1
-AAD = b"BariStore switch 1"
+AAD = b"V0ID.ONLINE switch 1"
 KDF = "pbkdf2-sha256"
 # The pages make files with 600 000 rounds; a file asking for far more
 # would only hold the store up.
@@ -38,7 +38,7 @@ ITERATIONS = (100000, 5000000)
 MOST = 32 << 20
 
 WRONG = "Wrong password, or the file is damaged. Type the password exactly as you chose it."
-NOT_ONE = "This is not a BariStore switch file. In V0ID.ONLINE on Open Minis or rootshell, Options › Switch to a-Shell makes it."
+NOT_ONE = "This is not a V0ID.ONLINE switch file. In V0ID.ONLINE on Open Minis or rootshell, Options › Switch to a-Shell makes it."
 
 # What may come in, and nothing else: the files this store keeps under the
 # same names (state.py, the reset list in app.py), the user's app icons and
@@ -79,7 +79,7 @@ def open_file(text, password):
     if not isinstance(env, dict) or env.get("baristore_switch") is None:
         raise SwitchError(NOT_ONE)
     if env.get("baristore_switch") != FORMAT or env.get("kdf") != KDF:
-        raise SwitchError("This switch file is from a newer BariStore: update BariStore here (Options › Update) "
+        raise SwitchError("This switch file is from a newer V0ID.ONLINE: update V0ID.ONLINE here (Options › Update) "
                           "and try again.")
     iterations = env.get("iterations")
     try:
@@ -87,7 +87,7 @@ def open_file(text, password):
             raise ValueError("iterations")
         salt, nonce, sealed = _b64(env.get("salt"), 16), _b64(env.get("nonce"), 12), _b64(env.get("data"))
     except ValueError:
-        raise SwitchError("The file is damaged: make it again in the old BariStore.")
+        raise SwitchError("The file is damaged: make it again in the old V0ID.ONLINE.")
     if not password:
         raise SwitchError("Enter the file's password.")
     try:
@@ -99,7 +99,7 @@ def open_file(text, password):
     except ValueError:
         payload = None
     if not isinstance(payload, dict) or not isinstance(payload.get("files"), dict):
-        raise SwitchError("The file is damaged: make it again in the old BariStore.")
+        raise SwitchError("The file is damaged: make it again in the old V0ID.ONLINE.")
     return payload
 
 
@@ -116,11 +116,11 @@ def checked(payload):
         try:
             files[name] = _b64(value)
         except ValueError:
-            raise SwitchError("The file is damaged (%s): make it again in the old BariStore." % name)
+            raise SwitchError("The file is damaged (%s): make it again in the old V0ID.ONLINE." % name)
     if skipped:
         log("switch: left out %s" % ", ".join(sorted(skipped)))
     if "pairing.plist" not in files and "account.plist" not in files:
-        raise SwitchError("The file holds no pairing and no Apple ID: set BariStore up here instead.")
+        raise SwitchError("The file holds no pairing and no Apple ID: set V0ID.ONLINE up here instead.")
     if "pairing.plist" in files and identity.PairingRecord.from_bytes(files["pairing.plist"]) is None:
         raise SwitchError("The pairing in the file cannot be read.")
     if "account.plist" in files:
@@ -142,7 +142,7 @@ def checked(payload):
             except ValueError:
                 ok = False
             if not ok:
-                raise SwitchError("The file is damaged (%s): make it again in the old BariStore." % name)
+                raise SwitchError("The file is damaged (%s): make it again in the old V0ID.ONLINE." % name)
     return files
 
 
@@ -229,7 +229,7 @@ def _here(data):
 
 def found():
     """Switch files saved where a-Shell sees them: its folder in the Files
-    app (On My iPhone › a-Shell, or a-Shell mini) and BariStore's folder in
+    app (On My iPhone › a-Shell, or a-Shell mini) and V0ID.ONLINE's folder in
     it, newest first."""
     docs = os.path.dirname(state.home())
     out = []
@@ -239,7 +239,7 @@ def found():
         except OSError:
             continue
         for name in names:
-            if not (name.startswith("BariStore-Switch") and name.endswith(".json")):
+            if not (name.startswith("V0ID.ONLINE-Switch") and name.endswith(".json")):
                 continue
             path = os.path.join(folder, name)
             try:
@@ -247,7 +247,7 @@ def found():
             except OSError:
                 continue
             if 0 < st.st_size <= MOST:
-                where = ashell.app_name() + ("" if folder == docs else " › BariStore")
+                where = ashell.app_name() + ("" if folder == docs else " › V0ID.ONLINE")
                 out.append({"name": name, "where": where, "path": path, "made": int(st.st_mtime)})
     out.sort(key=lambda f: -f["made"])
     return out
