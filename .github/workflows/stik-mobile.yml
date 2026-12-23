@@ -1,0 +1,89 @@
+name: Stik Mobile iOS
+on:
+  push:
+    branches: [stik-mobile-340]
+    paths: ['stik-mobile/**', '.github/workflows/stik-mobile.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            stik-mobile
+            .github/workflows
+      - uses: actions/checkout@v6
+        with:
+          repository: StikDebug/StikDebug
+          ref: a70698fb4d720c8dfcbe98b444e28ebfb8fe2b36
+          path: upstream
+          persist-credentials: false
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '27.1'
+      - name: Prepare source and test tunnel ownership
+        working-directory: upstream
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = a70698fb4d720c8dfcbe98b444e28ebfb8fe2b36
+          python3 ../stik-mobile/prepare.py
+          python3 ../stik-mobile/test.py
+          mkdir -p mobile-build
+          cp ../stik-mobile/* ../.github/workflows/stik-mobile.yml mobile-build/
+          mkdir -p ../out
+          zip -qry ../out/StikMobile-source.zip . -x '.git/*' '.git' '*/.git/*'
+      - name: Archive iPhone app
+        working-directory: upstream
+        run: |
+          xcodebuild clean archive -project StikDebug.xcodeproj -scheme StikDebug \
+            -configuration Debug -archivePath "$RUNNER_TEMP/StikDebug.xcarchive" \
+            -sdk iphoneos -destination 'generic/platform=iOS' -onlyUsePackageVersionsFromResolvedFile \
+            ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL="-Onone" IPHONEOS_DEPLOYMENT_TARGET=17.4
+      - name: Verify identity and package unsigned IPA
+        run: |
+          set -eu
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/StikDebug.xcarchive/Products/Applications/StikDebug.app" Payload/
+          app=Payload/StikDebug.app
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = app.v0id.stikmobile
+          test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = 'Stik Mobile'
+          xcrun lipo "$app/StikDebug" -verify_arch arm64
+          cp upstream/LICENSE "$app/AGPL-3.0.txt"
+          cp stik-mobile/README.md "$app/MODIFICATIONS.txt"
+          zip -qry out/StikMobile-3.4.0.ipa Payload
+          cd out
+          unzip -tq StikMobile-3.4.0.ipa
+          unzip -tq StikMobile-source.zip
+          shasum -a 256 StikMobile-3.4.0.ipa StikMobile-source.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StikMobile
+          path: out/
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: StikMobile
+          path: dist
+      - name: Publish app and matching source
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          sha256sum -c SHA256SUMS.txt
+          gh release create "stik-mobile-340-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" --target "$GITHUB_SHA" --latest=false \
+            --title "Stik Mobile 3.4.0 · test build ${GITHUB_RUN_NUMBER}" \
+            --notes "Unofficial AGPL v3 StikDebug modification. Reuses an authenticated local tunnel for JIT when Wi-Fi is unavailable. Sign the IPA yourself and import your own pairing file. Initial connection may require Airplane Mode. Physical-device testing pending. Source and license included." \
+            StikMobile-3.4.0.ipa StikMobile-source.zip SHA256SUMS.txt
