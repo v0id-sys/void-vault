@@ -26,13 +26,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/prepare_null.py
       - if: steps.nullipa.outputs.build == 'yes'
-        uses: actions/checkout@v4
-        with:
-          repository: barismd/BariStore
-          ref: 2d7c10062bd03201439ece5b0ff2d84882d84435
-          path: upstream
-          persist-credentials: false
-      - if: steps.nullipa.outputs.build == 'yes'
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -45,15 +38,20 @@ jobs:
         run: |
           python -m unittest -v test_vault.py
       - if: steps.nullipa.outputs.build == 'yes'
-        name: Assemble pinned, isolated signer
+        name: Build the self-contained V0ID.ONLINE signer
         run: |
-          test "$(git -C upstream rev-parse HEAD)" = 2d7c10062bd03201439ece5b0ff2d84882d84435
-          python tools/build_signer.py upstream dist
-          node --check dist/V0ID.ONLINE/app/baristore/page/store.js
-          node --check dist/V0ID.ONLINE/app/baristore/page/setup.js
+          python tools/build_signer.py dist
+          for file in dist/V0ID.ONLINE/app/baristore/page/*.js; do node --check "$file"; done
           python tools/check_layout.py
           python -m unittest discover -s signer -p 'test_*.py' -v
           (cd dist && sha256sum V0ID.ONLINE.zip v0id-update.zip > SHA256SUMS.txt)
+      - if: always() && steps.nullipa.outputs.build == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: display-checks
+          path: ui-checks/*.png
+          if-no-files-found: ignore
+          retention-days: 1
       - if: steps.nullipa.outputs.build == 'yes'
         uses: actions/upload-artifact@v4
         with:
@@ -83,4 +81,4 @@ jobs:
           NULL_TAG: ${{ needs.build.outputs.tor_tag }}
           TAG: void-online-preview-${{ github.run_number }}
         run: |
-          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "[NULL $NULL_TAG] Vault automatically refreshes the latest verified Tor IPA on launch and while open. Install NULL and Install ARES open signing review for verified public builds. No legacy relay IPA or version picker. A pending release will download when available. Device testing pending."
+          gh release create "$TAG" dist/V0ID.ONLINE.zip dist/v0id-update.zip dist/SHA256SUMS.txt dist/V0ID.ONLINE/V0ID-Loopback.yaml --target "$GITHUB_SHA" --title "V0ID.ONLINE preview (build ${GITHUB_RUN_NUMBER})" --notes "[NULL $NULL_TAG] Self-contained signer with local Help, refreshed app library and settings. V0ID.ONLINE automatically refreshes the latest verified Tor IPA on launch and while open. Install NULL and Install ARES open signing review for verified public builds. No legacy relay IPA or version picker. A pending release will download when available. Device testing pending."

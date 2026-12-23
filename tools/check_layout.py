@@ -19,7 +19,7 @@ for width, height, top, side in [(430,932,59,0),(375,812,44,0),(320,568,20,0),(9
     html = """<!DOCTYPE html><meta charset="utf-8"><style>""" + styles + """</style>
     <div id="views"><div class="pg"><div class="sc"><div class="pc"></div></div></div></div>
     <script>
-    const VIEWS={}, S={setup:{paired:false}}, esc=String;
+    const VIEWS={}, S={setup:{paired:false}}, esc=String, ic=()=>"";
     """+ js + """
     const root=document.querySelector('.pc');
     root.innerHTML=VIEWS.home_featured();
@@ -53,3 +53,44 @@ for width, height, top, side in [(430,932,59,0),(375,812,44,0),(320,568,20,0),(9
         print(width,result.stdout.split("</iframe>")[-1][:300])
         if 'data-layout="pass"' not in result.stdout:
             raise RuntimeError(f"{width}px library layout failed: {result.stderr[-300:]}")
+
+# Render the production application shell with fixed local state and no device requests.
+import json
+assets=[p for p in re.findall(r'src="page/([^"]+\.js)"',(page/'index.html').read_text()) if p!='boot.js']
+scripts='\n'.join('<script>'+ (page/name).read_text().replace('</script>', '<\\/script>')+'</script>' for name in assets)
+snapshots=Path("ui-checks")
+snapshots.mkdir(exist_ok=True)
+for view in ('home_featured','home_options','help'):
+    style=re.sub(r"env\(safe-area-inset-(\w+)[^)]*\)",lambda m:{"top":"56px","bottom":"34px","left":"0","right":"0"}[m[1]],css)
+    source="""<!doctype html><html lang="en" data-theme="dark"><meta charset="utf-8"><style>"""+style+"""</style>
+    <body><div id="app"><nav id="side" hidden></nav><main id="views"><div class="pg"><div class="sc"><div class="pc"></div></div><div class="pbar"></div></div></main><nav id="tabs"></nav></div><div id="ovl"></div>
+    <script>window.fetch=()=>Promise.reject(Error('offline test')); window.errors=[];window.onerror=(e)=>window.errors.push(String(e));</script>"""+scripts+"""
+    <script>
+    S={installed:[{}],setup:{paired:true,signed_in:false,enterprise:[]},settings:{setup_done:true}};
+    voidLibrary={build:27,featured:{available:true,version:'1.0.0',build:'39',bytes:5500000},play:{available:true,version:'1.1.0',build:'12',bytes:310000000}};
+    const screenName="""+json.dumps(view)+""";
+    const target=document.querySelector('.pc');
+    target.innerHTML=VIEWS[screenName]();
+    const nav=document.getElementById('tabs');
+    if(screenName==='help'){
+        nav.hidden=true;
+        document.querySelector('.pbar').innerHTML=barHtml;
+        target.querySelector('summary').click();
+        if(!target.querySelector('details[open]') || target.querySelector('a[href]') || /donat|sponsor|baristore/i.test(target.textContent)) throw Error('Invalid local help');
+    } else {
+        nav.innerHTML=TABS.map(k=>'<button class="'+(k===(screenName==='home_options'?'options':'featured')?'on':'')+'">'+tabIcon(k)+'<span>'+tabName(k)+'</span></button>').join('');
+        if(!target.querySelector('button[onclick*="help"]')) throw Error('Missing help link');
+    }
+    if(!window.errors.length && target.scrollWidth<=target.clientWidth+1 && target.querySelectorAll('button').length)
+        parent.document.body.dataset.passed='yes';
+    parent.document.body.append(window.errors.join(' '));
+    </script></body></html>"""
+    with tempfile.TemporaryDirectory() as td:
+        p=Path(td)/'check.html'
+        p.write_text('<!doctype html><body style="margin:0;background:#0a0b0e"><iframe style="border:0" width="430" height="932" srcdoc="'+escape(source)+'"></iframe></body>')
+        args=[chrome,'--headless','--disable-gpu','--no-sandbox','--disable-background-networking','--user-data-dir='+td+'/profile','--window-size=480,960','--hide-scrollbars']
+        result=subprocess.run(args+['--dump-dom',p.as_uri()],check=True,capture_output=True,text=True,timeout=30)
+        print(view,result.stdout.split('</iframe>')[-1][:400])
+        if 'data-passed="yes"' not in result.stdout:
+            raise RuntimeError(view+' shell check failed')
+        subprocess.run(args+['--screenshot='+str((snapshots/(view+'.png')).resolve()),p.as_uri()],check=True,capture_output=True,timeout=30)

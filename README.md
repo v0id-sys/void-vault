@@ -28,4 +28,4 @@ Open Automatic updates and choose Pause automatic checks to stop future GitHub s
 
 ## Build
 
-The GitHub workflow checks out the pinned MIT signing engine at `2d7c10062bd03201439ece5b0ff2d84882d84435`, runs local catalogue, bootstrap, discovery, update and package tests, then publishes verified release ZIPs. Upstream attribution is included. No device credentials are used in CI. The prior catalogue-only preview is documented in [LEGACY-VAULT.md](LEGACY-VAULT.md).
+The signing engine lives in `engine/`. The fork was imported from our verified build 26 (original revision `2d7c10062bd03201439ece5b0ff2d84882d84435`). Its MIT license is in `engine/LICENSE`. The packaged Python directory retains its legacy name for existing updaters. The workflow builds the local source, runs local catalogue, bootstrap, discovery, update and package tests, then publishes verified release ZIPs. Upstream attribution is included. No device credentials are used in CI. The prior catalogue-only preview is documented in [LEGACY-VAULT.md](LEGACY-VAULT.md).

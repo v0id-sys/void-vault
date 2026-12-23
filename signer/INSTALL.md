@@ -1,7 +1,7 @@
 # V0ID.ONLINE — on-device signer (preview)
 
 **Built for iPhone 14 Pro Max running iOS 27.3, with a-Shell mini. Device validation remains pending.** 
-No installed BariStore application is needed. Signing and local iPhone pairing code is bundled at a fixed, MIT-licensed upstream revision; the private catalogue, brand, state and launcher are separate.
+The signer and local iPhone pairing code are built from the self-contained fork in this repository. Help opens locally. Release updates use v0id-sys/void-vault.
 
 ## Quick launch
 
