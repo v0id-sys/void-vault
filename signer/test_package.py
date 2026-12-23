@@ -5,11 +5,12 @@ class PackageTest(unittest.TestCase):
         with zipfile.ZipFile(DIST/"V0ID.ONLINE.zip") as z:
             self.assertIsNone(z.testzip())
             names=z.namelist()
-            for suffix in ("install.py","voidonline","UPSTREAM-LICENSE.txt","V0ID-Home.mobileconfig","app/baristore/private_library.py","app/baristore/github_catalog.py"):
+            for suffix in ("install.py","voidonline","UPSTREAM-LICENSE.txt","V0ID-Home.mobileconfig","app/baristore/private_library.py","app/baristore/github_catalog.py","app/baristore/play_bundle.py","app/baristore/play_release.py"):
                 self.assertIn("V0ID.ONLINE/"+suffix,names)
             self.assertFalse(any("__pycache__" in n for n in names))
             read=lambda p:z.read("V0ID.ONLINE/"+p).decode()
             self.assertIn("MIT License",read("UPSTREAM-LICENSE.txt"))
+            self.assertIn('r.get("source") == "play_latest"',read("app/baristore/web.py"))
             self.assertIn("DEFAULT_SOURCES = []",read("app/baristore/store.py"))
             self.assertIn(".void-online",read("voidonline"))
             self.assertIn("v0id-sys/Quill",read("app/baristore/github_catalog.py"))

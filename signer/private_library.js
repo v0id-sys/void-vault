@@ -69,6 +69,23 @@ function voidFeatured(){
     <p class="void-feature-copy" role="status">${summary}</p>
     <div class="void-actions"><button class="void-primary" ${locked?"disabled":""} onclick="voidInstallNull()">${f.updating?"Updating…":"Install NULL"}</button></div></section>`;
 }
+async function voidInstallPlay(){
+  if(voidLibrary.play?.updating || (S?.task && !S.task.done)) return;
+  const result=await act("ipa_fetch",{source:"play_latest"});
+  if(!result.ok) toast(result.message,true);
+}
+function voidPlayFeatured(){
+  const f=voidLibrary.play||{};
+  const locked=f.updating || (S?.task&&!S.task.done);
+  const version=f.available?"Version "+esc(f.version)+" · Build "+esc(f.build):"PC game runtime for iPhone";
+  const summary=f.updating?"Checking and updating v0id Play…":f.notice?esc(f.notice):
+      voidLibrary.paused?"Auto-updates paused. Install checks GitHub.":f.available?"Latest verified developer preview":"Waiting for a public IPA build.";
+  return `<section class="void-feature void-play-feature">
+    <div class="void-feature-meta"><span>V0ID PLAY</span><span class="void-live"><i class="${f.available&&!f.notice?"":"offline"}"></i> Preview</span></div>
+    <div class="void-feature-main"><div class="void-null-icon void-play-icon" aria-hidden="true">P<span>.</span></div><div><h2>v0id Play</h2><p>${version}</p></div></div>
+    <p class="void-feature-copy" role="status">${summary}</p>
+    <div class="void-actions"><button class="void-primary" ${locked?"disabled":""} onclick="voidInstallPlay()">${f.updating?"Updating…":"Install v0id Play"}</button></div></section>`;
+}
 function voidRow(a){
   const latest=a.latest,saved=a.downloaded,update=latest&&saved&&latest.id!==saved.artifactId,archive=a.source==="archive",locked=voidBusy?"disabled":"";
   const title=saved?.name||a.name;
@@ -85,6 +102,7 @@ function voidDashboard(nested=false){
     ${!paired?`<button class="void-setup-cta" onclick="push({kind:'voidonboarding'})"><span><b>Finish device setup</b><small>Pair this device and choose a signing identity.</small></span><span aria-hidden="true">›</span></button>`:""}
     <div class="void-toolbar"><button class="void-primary" onclick="push({kind:'addipa'})">+ Import IPA</button><button class="void-secondary" onclick="actShown('refresh_all')">Refresh apps</button></div>
     ${voidFeatured()}
+    ${voidPlayFeatured()}
     <footer class="void-footer"><button class="void-text" onclick="actShown('add_home',{app:''})">Add to Home Screen</button><button class="void-text" onclick="push({kind:'voidupdates'})">Settings</button></footer>
   </section>`;
 }
@@ -110,7 +128,7 @@ VIEWS.voidonboarding=()=>pageHtml("Set up your device",`
   <div class="void-panel"><h2>1. Device pairing</h2><p>For mobile data, reuse your own verified pairing or import your own pairing file. A new trust record requires the Wi-Fi pairing flow with this engine.</p><button class="void-primary" onclick="push({kind:'voidcellular'})">Use cellular setup</button><button onclick="addClashMiProfile()">Add loopback profile</button>
   <button onclick="startPairing()">Start new Wi-Fi pairing</button></div>
   <div class="void-panel"><h2>2. Signing identity</h2><p>Use an authorized certificate and matching provisioning profile, or your own Apple developer account in the device setup.</p><button onclick="push({kind:'enterprise'})">Import certificate</button></div>
-  <div class="void-panel"><h2>3. Sign an app</h2><p>Import an IPA or install NULL from Home.</p><button class="void-primary" onclick="push({kind:'voidapps'})">Open signer</button></div>`);
+  <div class="void-panel"><h2>3. Sign an app</h2><p>Import an IPA or install NULL or v0id Play from Home.</p><button class="void-primary" onclick="push({kind:'voidapps'})">Open signer</button></div>`);
 VIEWS.voidarchive=()=>pageHtml("Choose an IPA",`<div class="void-panel"><h2>Multiple apps in this archive</h2><p>Choose which package to review.</p><select id="voidArchiveSelect" aria-label="IPA">${(voidSelection?.members||[]).map((m,i)=>`<option value="${i}">${esc(m)}</option>`).join("")}</select><button class="void-primary" onclick="voidChooseArchive()">Download &amp; review</button></div>`);
 VIEWS.voidupdates=()=>pageHtml("Settings",`
   <div class="void-panel"><div class="void-setting-title"><h2>GitHub</h2><span class="void-live"><i class="${voidLibrary.connected?"":"offline"}"></i>${voidLibrary.privateConnected?"Private access":"Public access"}</span></div>
@@ -124,7 +142,7 @@ VIEWS.voidupdates=()=>pageHtml("Settings",`
 let voidNullAttempt=0;
 async function voidRefreshTor(){
   if(voidBusy || document.hidden || voidLibrary.paused) return;
-  if(voidLibrary.featured?.updating){
+  if(voidLibrary.featured?.updating || voidLibrary.play?.updating){
     await voidCall("state",{},true);
   }else if(Date.now()-voidNullAttempt>=300000){
     voidNullAttempt=Date.now();

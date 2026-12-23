@@ -105,6 +105,10 @@ def build(upstream, out):
             from . import null_release
             return started("Downloading NULL", null_release.fetch,
                            retry={"action": "ipa_fetch", "source": "null_latest"}, renew=False)
+        if name == "ipa_fetch" and r.get("source") == "play_latest":
+            from . import play_release
+            return started("Downloading v0id Play", play_release.fetch,
+                           retry={"action": "ipa_fetch", "source": "play_latest"}, renew=False)
         if name == "ipa_fetch":""")
     from privacy import apply as apply_privacy
     apply_privacy(engine, replace)
@@ -122,7 +126,7 @@ def build(upstream, out):
     source=re.sub(r"DEFAULT_CATALOG = \{.*?\n\}", "DEFAULT_CATALOG = "+repr(json.loads((ROOT/"catalog.json").read_text())),source,flags=re.S)
     (engine/"github_catalog.py").write_text(source)
     shutil.copyfile(ROOT/"signer/private_library.py",engine/"private_library.py")
-    for name in ("cellular_pairing.py","auto_update.py","discovery.py","shortcut.py","device_delete.py","null_release.py","null_bundle.py"):
+    for name in ("cellular_pairing.py","auto_update.py","discovery.py","shortcut.py","device_delete.py","null_release.py","null_bundle.py","play_release.py","play_bundle.py"):
         shutil.copyfile(ROOT/"signer"/name,engine/name)
     # Build with a real Tor release when available. Never include the former relay IPA.
     featured=engine/"featured";featured.mkdir()

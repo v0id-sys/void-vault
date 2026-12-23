@@ -24,8 +24,9 @@ for width, height, top, side in [(430,932,59,0),(375,812,44,0),(320,568,20,0),(9
     const root=document.querySelector('.pc');
     root.innerHTML=VIEWS.home_featured();
     if(root.querySelector('.void-app-list,#voidSearch,.void-section') || !root.querySelector('.void-feature .void-primary')) throw Error("Unexpected signer home controls");
-    if(root.querySelectorAll('.void-feature button').length!==1 ||
+    if(root.querySelectorAll('.void-feature button').length!==2 ||
        root.querySelector('.void-feature button').textContent!=="Install NULL" ||
+       root.querySelector('.void-play-feature button').textContent!=="Install v0id Play" ||
        /Get latest build|Use bundled IPA|WARP/.test(root.textContent)) throw Error("Unexpected NULL controls");
     const rect=root.querySelector('.void-head h1').getBoundingClientRect();
     const clipped=[...document.querySelectorAll('.void-head,.void-head *,.void-overview div,.void-overview strong,.void-dash,.pc')]

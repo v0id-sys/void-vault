@@ -32,10 +32,14 @@ def null_source(a):
             (a.get("repo")=="v0id-sys/null-browser" and a.get("platform")!="Windows") or
             (a.get("repo")=="v0id-sys/void-vault" and "null" in name and name.endswith(".ipa")))
 
+def play_source(a):
+    return (a.get("id") == "play-ios" or a.get("bundle") == "io.v0idsys.play" or
+            a.get("repo") == "v0id-sys/v0id-play")
+
 def status(v):
-    from . import null_release
+    from . import null_release, play_release
     data = v.all()
-    data["apps"]=[a for a in data.get("apps",[]) if not null_source(a)]
+    data["apps"]=[a for a in data.get("apps",[]) if not (null_source(a) or play_source(a))]
     try:
         rec, _ = featured_record()
         featured = {k:rec[k] for k in ("id","name","description","version","build","minimumOS","bytes")}
@@ -43,8 +47,15 @@ def status(v):
     except Exception:
         featured = {"id":"null-ios","name":"NULL","available":False}
     featured.update(null_release.status())
+    try:
+        rec, _ = play_release.current()
+        play = {k:rec[k] for k in ("id","name","description","version","build","minimumOS","bytes")}
+        play["available"] = True
+    except Exception:
+        play = {"id":"play-ios","name":"v0id Play","available":False}
+    play.update(play_release.status())
     paused = auto_update.paused(state.home())
-    return {**data, "featured": featured, "paused": paused,
+    return {**data, "featured": featured, "play": play, "paused": paused,
             "autoUpdates": not paused and (isinstance(v, discovery.Library) or bool(v.token)),
             "build": auto_update.installed_number(Path(state.home()))}
 
@@ -65,8 +76,9 @@ def request(handler, req):
                 clear_token = True
         action = req.get("action")
         if action == "null_sync":
-            from . import null_release
+            from . import null_release, play_release
             null_release.start()
+            play_release.start()
             return {"ok": True, **status(v)}
         if action == "state":
             return {"ok": True, **status(v)}
@@ -130,6 +142,8 @@ def request(handler, req):
                 raise github.VaultError("Invalid application.")
             if any(a.get("id")==aid and null_source(a) for a in v.all().get("apps",[])):
                 raise github.VaultError("Use Install NULL on Home.")
+            if any(a.get("id")==aid and play_source(a) for a in v.all().get("apps",[])):
+                raise github.VaultError("Use Install v0id Play on Home.")
             member = req.get("member")
             if member is not None and (not isinstance(member, str) or len(member) > 240):
                 raise github.VaultError("Invalid archive member.")
@@ -165,6 +179,7 @@ def request(handler, req):
 
 def stage(handler, v, rec):
     if null_source(rec): raise github.VaultError("Use Install NULL on Home.")
+    if play_source(rec): raise github.VaultError("Use Install v0id Play on Home.")
     name = rec["file"]
     if not isinstance(name, str) or Path(name).name != name or not name.endswith(".ipa"):
         raise github.VaultError("Invalid local package name.")
