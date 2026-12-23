@@ -124,6 +124,71 @@ change("StikDebug.xcodeproj/project.xcproj", '"STIKDEBUG_BUNDLE_IDENTIFIER": "co
 p=Path("StikDebug/Info.plist")
 info=plistlib.loads(p.read_bytes())
 info["CFBundleDisplayName"]="Stik Mobile"
-# Avoid stealing the original app's URL handlers on a side-by-side install.
-info.pop("CFBundleURLTypes",None)
+info["CFBundleURLTypes"] = [{
+    "CFBundleTypeRole":"Editor",
+    "CFBundleURLName":"app.v0id.stikmobile.ares",
+    "CFBundleURLSchemes":["stikmobile"]
+}]
 p.write_bytes(plistlib.dumps(info, sort_keys=False))
+change("StikDebug.xcodeproj/project.xcproj", '"CURRENT_PROJECT_VERSION": "1"', '"CURRENT_PROJECT_VERSION": "2"')
+change(settings, 'Text("StikDebug").font(.title2.weight(.semibold))','Text("Stik Mobile").font(.title2.weight(.semibold))')
+change("StikDebug/Support/DeviceConnectionStatusView.swift", 'isStandalone ? "stikdebug" : "livecontainer"', 'isStandalone ? "stikmobile" : "livecontainer"')
+tabs = "StikDebug/Views/MainTabView.swift"
+home = "StikDebug/Views/HomeView.swift"
+change(tabs, "struct MainTabView: View {", '''import CryptoKit
+
+// ARES uses the unmodified Madeira resource from fbad430410b4075192166172447c859714726de9.
+// Restrict the new scheme to this integration and require user confirmation on every request.
+enum MobileRequest {
+    static let expectedScript = "71887a1c6dc7549f0d3cef0272a42e8fa4c6678bac556a3eb2b4f24baa58b0e1"
+    static func accepts(_ url: URL) -> Bool {
+        guard url.absoluteString.utf8.count < 65536,
+              let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              parts.scheme?.lowercased() == "stikmobile", parts.host == "enable-jit",
+              parts.user == nil, parts.password == nil, parts.port == nil,
+              parts.fragment == nil, parts.path.isEmpty,
+              let items = parts.queryItems, items.count == 3,
+              let bundle = items.first(where: { $0.name == "bundle-id" })?.value,
+              !bundle.isEmpty, bundle.utf8.count <= 255,
+              bundle.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || ".-_".contains($0)) }),
+              let pidText = items.first(where: { $0.name == "pid" })?.value,
+              let pid = Int32(pidText), pid > 0,
+              let encoded = items.first(where: { $0.name == "script-data" })?.value,
+              let data = Data(base64Encoded: encoded) else { return false }
+        let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        return digest == expectedScript
+    }
+}
+
+@MainActor final class MobileInbox: ObservableObject {
+    static let shared = MobileInbox()
+    @Published var incoming: URL?
+}
+
+struct MainTabView: View {''')
+change(tabs, "    private func handleURL(_ url: URL) {", '''    private func handleURL(_ url: URL) {
+        if url.scheme?.lowercased() == "stikmobile" {
+            guard url.host?.lowercased() == "enable-jit" else { return }
+            guard MobileRequest.accepts(url) else {
+                showAlert(title: "Unsupported request", message: "Start Enable JIT from ARES 1.1.2 with the matching script.", showOk: true)
+                return
+            }
+            detachedFeature = nil
+            selection = AppFeature.home.id
+            MobileInbox.shared.incoming = url
+            return
+        }''')
+change(home, "struct HomeView: View {", '''struct HomeView: View {
+    @ObservedObject private var mobileInbox = MobileInbox.shared''')
+change(home, '''        .onOpenURL { url in
+            handleExternalURL(url)
+        }''', '''        .onChange(of: mobileInbox.incoming, initial: true) { _, value in
+            guard let value, mobileInbox.incoming == value else { return }
+            mobileInbox.incoming = nil
+            guard pendingExternalURLAction == nil else { return }
+            handleExternalURL(value)
+        }
+        .onOpenURL { url in
+            if url.scheme?.lowercased() != "stikmobile" { handleExternalURL(url) }
+        }''')
+change(home, "            if confirmExternalJITRequests {", '''            if url.scheme?.lowercased() == "stikmobile" || confirmExternalJITRequests {''')

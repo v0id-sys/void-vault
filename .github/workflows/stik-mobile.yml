@@ -22,6 +22,14 @@ jobs:
           ref: a70698fb4d720c8dfcbe98b444e28ebfb8fe2b36
           path: upstream
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: willfaust/Madeira
+          ref: fbad430410b4075192166172447c859714726de9
+          path: fixture
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: app/Madeira/madeira-jit.js
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: '27.1'
@@ -52,14 +60,18 @@ jobs:
           app=Payload/StikDebug.app
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = app.v0id.stikmobile
           test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = 'Stik Mobile'
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 2
+          test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$app/Info.plist")" = stikmobile
           xcrun lipo "$app/StikDebug" -verify_arch arm64
           cp upstream/LICENSE "$app/AGPL-3.0.txt"
           cp stik-mobile/README.md "$app/MODIFICATIONS.txt"
-          zip -qry out/StikMobile-3.4.0.ipa Payload
+          zip -qry out/StikMobile-3.4.0-b2.ipa Payload
           cd out
-          unzip -tq StikMobile-3.4.0.ipa
+          unzip -tq StikMobile-3.4.0-b2.ipa
           unzip -tq StikMobile-source.zip
-          shasum -a 256 StikMobile-3.4.0.ipa StikMobile-source.zip > SHA256SUMS.txt
+          zip -0q StikMobile-iPhone-b2.zip StikMobile-3.4.0-b2.ipa
+          unzip -p StikMobile-iPhone-b2.zip StikMobile-3.4.0-b2.ipa | cmp - StikMobile-3.4.0-b2.ipa
+          shasum -a 256 StikMobile-3.4.0-b2.ipa StikMobile-source.zip StikMobile-iPhone-b2.zip > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: StikMobile
@@ -83,7 +95,7 @@ jobs:
         run: |
           set -eu
           sha256sum -c SHA256SUMS.txt
-          gh release create "stik-mobile-340-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" --target "$GITHUB_SHA" --latest=false \
-            --title "Stik Mobile 3.4.0 · test build ${GITHUB_RUN_NUMBER}" \
-            --notes "Unofficial AGPL v3 StikDebug modification. Reuses an authenticated local tunnel for JIT when Wi-Fi is unavailable. Sign the IPA yourself and import your own pairing file. Initial connection may require Airplane Mode. Physical-device testing pending. Source and license included." \
-            StikMobile-3.4.0.ipa StikMobile-source.zip SHA256SUMS.txt
+          gh release create "stik-mobile-340-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Stik Mobile 3.4.0 build 2 · ARES handoff · run ${GITHUB_RUN_NUMBER}" \
+            --notes "Unofficial AGPL v3 StikDebug modification. Standalone receiver for ARES 1.1.2. Select Stik Mobile in ARES and confirm the JIT request on your phone. The optional iPhone ZIP contains the same IPA. Sign the IPA yourself and import your own pairing file. Initial connection may require Airplane Mode. Physical-device testing pending. Source and license included." \
+            StikMobile-3.4.0-b2.ipa StikMobile-source.zip StikMobile-iPhone-b2.zip SHA256SUMS.txt
